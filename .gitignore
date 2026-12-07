@@ -16,3 +16,6 @@ experiments/
 *.swp
 *.swo
 *.mypy_cache
+runs/
+*.pt
+*.pkl

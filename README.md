@@ -1,6 +1,15 @@
-# eBible Tools
+# eBible Tools / Slipstream
 
-A comprehensive toolkit for biblical text processing, translation benchmarking, and semantic search with advanced query capabilities.
+A toolkit and live multi-stack testbed for minimizing human effort in low-resource biblical translation — combining corpus processing, semantic search, grammar-constrained LLM decoding, and hierarchical masked text diffusion.
+
+## Live Multi-Stack Experiments
+
+See **[STACKS.md](STACKS.md)** for our ongoing experiment ledger tracking active translation stacks, cumulative ablations, and component weight sanity checks:
+
+- **Stack A — Constrained Few-Shot LLM (`constrained_translation/`):** XGrammar-constrained decoding over attested target vocabulary with semantic + coverage retrieval, deterministic `[UNK:source_span]`, and exact token provenance auditing ([latest report](docs/reports/constrained-translation-experiment-2026-07-09.md)).
+- **Stack B — Hierarchical Shunting Diffusion (`shunt_diffusion/`):** Zero-language-ID masked discrete text diffusion with an SFL Skip-Pheme tokenizer, unflattened Contextual Cross-Attention, and `[___:concept]` epistemic abstention ([latest cumulative report](docs/reports/shunt_diffusion/cumulative_iter3_report.md)).
+
+---
 
 ## Features
 
