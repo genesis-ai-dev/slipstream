@@ -55,8 +55,12 @@ so regex meta-characters like ``+``, ``*``, ``?``, ``[``, ``]`` are safe.
 
 from __future__ import annotations
 
+import collections
 import unicodedata
-from typing import Iterable
+from typing import Any, Iterable, Optional, Sequence
+
+from constrained_translation.protocol import UNKSpan
+from constrained_translation.vocab_extractor import _split_punctuation
 
 
 # ---------------------------------------------------------------------------
@@ -120,132 +124,406 @@ def _escape_ebnf_literal(token: str) -> str:
 # GrammarBuilder
 # ---------------------------------------------------------------------------
 
+_CF_ALLOWLIST: frozenset[str] = frozenset({
+    "\u200B",  # ZERO WIDTH SPACE
+    "\u200C",  # ZERO WIDTH NON-JOINER
+    "\u200D",  # ZERO WIDTH JOINER
+    "\u200E",  # LEFT-TO-RIGHT MARK  — attested in bilingual corpus tokens
+    "\u200F",  # RIGHT-TO-LEFT MARK  — attested in ckb tokens
+})
+_FORBIDDEN_CATEGORIES = frozenset({"Cc", "Cf", "Cs", "Co", "Cn"})
+
+
+def _has_forbidden_char(token: str) -> Optional[tuple[str, str]]:
+    """Return (char, category) if *token* contains a forbidden control/non-graphic char."""
+    for ch in token:
+        cat = unicodedata.category(ch)
+        if cat in _FORBIDDEN_CATEGORIES and ch not in _CF_ALLOWLIST:
+            return ch, cat
+    return None
+
+
+def _is_layout_only(token: str) -> bool:
+    """Return True if *token* consists solely of whitespace/punctuation/symbols."""
+    if not token:
+        return True
+    for ch in token:
+        cat = unicodedata.category(ch)
+        if not (ch.isspace() or cat.startswith("P") or cat.startswith("S")):
+            return False
+    return True
+
+
+def _infer_require_spaces(target_texts: Sequence[str]) -> bool:
+    """Heuristically detect space-delimited scripts from support target lines."""
+    non_empty = [t.strip() for t in target_texts if t and t.strip()]
+    if not non_empty:
+        return True
+    sample = non_empty[:200]
+    avg_ws_tokens = sum(len(t.split()) for t in sample) / len(sample)
+    avg_chars = sum(len(t) for t in sample) / len(sample)
+    # Non-spaced scripts (e.g. Burmese/Thai/Khmer/CJK) have long lines with <= 2.5 ws chunks.
+    if avg_chars >= 20.0 and avg_ws_tokens < 2.5:
+        return False
+    return True
+
+
 class GrammarBuilder:
-    """Build a per-request XGrammar-compatible EBNF grammar string.
+    """Build a per-request XGrammar / llama.cpp GBNF grammar string.
 
     The grammar licenses *only*:
     - Attested NFKC target surface tokens supplied in ``attested_vocab``.
-    - A fixed minimal punctuation set: . , ! ? ; : ' "
-      (attached directly to tokens with no required separator).
+    - A fixed minimal punctuation set: . , ! ? ; : ' " (plus optional
+      ``extra_punct`` attested in the target support corpus).
     - Optional leading/trailing spaces and a single optional final newline.
-    - Exactly one canonical single space as the mandatory separator between
-      adjacent lexical units (prevents unattested concatenation).
+    - By default, one canonical single space as the mandatory separator
+      between adjacent lexical units (prevents unattested concatenation).
+      Set ``require_spaces=False`` for non-space-delimited scripts.
 
-    [UNK:…] markers are NEVER licensed — they are inserted deterministically
-    by ``UNKDetector`` outside model generation (invariant I3).
+    [UNK:…] markers are NEVER licensed unless exact pre-detected spans are
+    explicitly passed via ``allowed_unk_spans`` (invariant I3).
 
     Raises:
         GrammarBuildError: If ``attested_vocab`` is empty (invariant I7).
     """
 
+    @staticmethod
+    def extract_corpus_punctuation(
+        target_texts: Iterable[str],
+        *,
+        max_chars: int = 16,
+    ) -> frozenset[str]:
+        """Extract top *max_chars* Unicode punctuation/symbol chars attested in *target_texts*."""
+        counts: collections.Counter[str] = collections.Counter()
+        for text in target_texts:
+            if not text:
+                continue
+            nfkc = unicodedata.normalize("NFKC", text)
+            for ch in nfkc:
+                cat = unicodedata.category(ch)
+                if (cat.startswith("P") or cat.startswith("S")) and _has_forbidden_char(ch) is None:
+                    counts[ch] += 1
+        return frozenset(ch for ch, _ in counts.most_common(max_chars))
+
     def build(
         self,
         attested_vocab: frozenset[str],
         item_id: str,
+        *,
+        allowed_unk_spans: tuple[UNKSpan, ...] = (),
+        extra_punct: Iterable[str] = (),
+        require_spaces: bool = True,
+        bounded_punct: bool = False,
     ) -> str:
-        """Build and return the EBNF grammar string.
-
-        The grammar enforces:
-        - At least one attested lexical unit (empty / whitespace-only outputs
-          are rejected structurally).
-        - A mandatory single-space separator between adjacent lexical units
-          (prevents unattested concatenations such as ``terreAu``).
-        - Optional leading/trailing whitespace (one or more spaces) and a
-          single optional trailing newline.
-        - Punctuation may appear freely attached to either side of any
-          attested token — no separator required between punctuation and token.
-
-        Args:
-            attested_vocab: NFKC-normalised surface tokens from the target
-                sides of the retrieved examples (Tier-1 evidence).  Must be
-                non-empty.
-            item_id: Identifier for the translation request; stored in any
-                raised ``GrammarBuildError``.
-
-        Returns:
-            A multi-line EBNF grammar string compatible with XGrammar.
-
-        Raises:
-            GrammarBuildError: If *attested_vocab* is empty.
-        """
+        """Build and return the EBNF/GBNF grammar string."""
         if not attested_vocab:
             raise GrammarBuildError(
                 item_id=item_id,
                 reason="attested_vocab is empty — cannot build a grammar with no tokens",
             )
 
-        # Reject tokens containing Unicode control/surrogate/private-use/unassigned
-        # characters (categories Cc, Cf, Cs, Co, Cn).  These characters have no
-        # legitimate place inside a surface token and would silently corrupt the
-        # grammar or the generated output.
-        #
-        # Narrow allowlist for Cf: zero-width joining/spacing characters that are
-        # linguistically essential in real corpora and are NOT security-sensitive:
-        #   U+200B  ZERO WIDTH SPACE          — Burmese (mya) word-boundary marker
-        #   U+200C  ZERO WIDTH NON-JOINER     — Devanagari / Indic scripts
-        #   U+200D  ZERO WIDTH JOINER         — Nepali (npi) conjunct consonants
-        #   U+200E  LEFT-TO-RIGHT MARK        — attested in bilingual/mixed-script tokens
-        #   U+200F  RIGHT-TO-LEFT MARK        — attested in ckb (Central Kurdish) tokens
-        #
-        # All bidi embedding/override/isolate controls remain forbidden:
-        #   U+202A-E  (LRE, RLE, PDF, LRO, RLO)
-        #   U+2066-9  (LRI, RLI, FSI, PDI)
-        # Soft hyphen (U+00AD), language tags, and all other Cf characters also
-        # remain forbidden.
-        _CF_ALLOWLIST: frozenset[str] = frozenset({
-            "\u200B",  # ZERO WIDTH SPACE
-            "\u200C",  # ZERO WIDTH NON-JOINER
-            "\u200D",  # ZERO WIDTH JOINER
-            "\u200E",  # LEFT-TO-RIGHT MARK  — attested in bilingual corpus tokens
-            "\u200F",  # RIGHT-TO-LEFT MARK  — attested in ckb tokens
-        })
-        _FORBIDDEN_CATEGORIES = frozenset({"Cc", "Cf", "Cs", "Co", "Cn"})
         for tok in attested_vocab:
-            for ch in tok:
-                cat = unicodedata.category(ch)
-                if cat in _FORBIDDEN_CATEGORIES and ch not in _CF_ALLOWLIST:
-                    raise GrammarBuildError(
-                        item_id=item_id,
-                        reason=(
-                            f"attested token {tok!r} contains a control/non-graphic "
-                            f"character U+{ord(ch):04X} (Unicode category {cat})"
-                        ),
-                    )
+            bad = _has_forbidden_char(tok)
+            if bad is not None:
+                ch, cat = bad
+                raise GrammarBuildError(
+                    item_id=item_id,
+                    reason=(
+                        f"attested token {tok!r} contains a control/non-graphic "
+                        f"character U+{ord(ch):04X} (Unicode category {cat})"
+                    ),
+                )
 
-        # Build quoted alternatives for each attested surface token.
-        # Sort for determinism.
         token_alts: list[str] = [
             f'"{_escape_ebnf_literal(tok)}"'
             for tok in sorted(attested_vocab)
         ]
 
-        # Build quoted alternatives for the minimal punctuation set.
+        punct_list: list[str] = list(_PUNCTUATION_CHARS)
+        if extra_punct:
+            seen_punct = set(punct_list)
+            for ch in sorted(set(extra_punct)):
+                if ch and ch not in seen_punct and _has_forbidden_char(ch) is None:
+                    seen_punct.add(ch)
+                    punct_list.append(ch)
         punct_alts: list[str] = [
             f'"{_escape_ebnf_literal(ch)}"'
-            for ch in _PUNCTUATION_CHARS
+            for ch in punct_list
         ]
 
-        # Assemble grammar rules.
-        #
-        # Structural design to prevent concatenation without separator:
-        #
-        #   translation  ::= (" ")* lex_core (" ")* "\n"?
-        #   lex_core     ::= tok_unit (" " tok_unit)*
-        #   tok_unit     ::= PUNCT* attested_token PUNCT*
-        #
-        # This means:
-        # - Between any two attested_token runs exactly one " " is required.
-        # - Leading/trailing spaces are optional.
-        # - A single final "\n" is optional.
-        # - Punctuation may be attached freely on either side of a token.
-        # - At least one attested_token is required (lex_core is not optional).
+        sep = '" "' if require_spaces else '" "?'
+
+        unk_literals: list[str] = []
+        if allowed_unk_spans:
+            seen_unk: set[str] = set()
+            for span in allowed_unk_spans:
+                marker = unicodedata.normalize("NFKC", f"[UNK:{span.surface}]")
+                if marker not in seen_unk and _has_forbidden_char(marker) is None:
+                    seen_unk.add(marker)
+                    unk_literals.append(f'"{_escape_ebnf_literal(marker)}"')
+
+        pq = "?" if bounded_punct else "*"
+        if unk_literals:
+            tok_unit_rhs = f"PUNCT{pq} (attested_token | unk_marker) PUNCT{pq}"
+        else:
+            tok_unit_rhs = f"PUNCT{pq} attested_token PUNCT{pq}"
+
         lines: list[str] = [
             'root           ::= translation',
             'translation    ::= (" ")* lex_core (" ")* "\\n"?',
-            'lex_core       ::= tok_unit (" " tok_unit)*',
-            'tok_unit       ::= PUNCT* attested_token PUNCT*',
+            f'lex_core       ::= tok_unit ({sep} tok_unit)*',
+            f'tok_unit       ::= {tok_unit_rhs}',
             'PUNCT          ::= ' + ' | '.join(punct_alts),
             'attested_token ::= ' + ' | '.join(token_alts),
         ]
+        if unk_literals:
+            lines.append('unk_marker     ::= ' + ' | '.join(unk_literals))
 
         return "\n".join(lines) + "\n"
+
+    def extract_support_core_vocab(
+        self,
+        target_texts: Sequence[str],
+        *,
+        max_vocab: int = 350,
+    ) -> frozenset[str]:
+        """Return frequency-ranked top *max_vocab* NFKC lexical units from *target_texts*."""
+        counts: collections.Counter[str] = collections.Counter()
+        for text in target_texts:
+            if not text:
+                continue
+            for raw_tok in text.split():
+                nfkc_tok = unicodedata.normalize("NFKC", raw_tok)
+                for sub in _split_punctuation(nfkc_tok):
+                    if sub and not _is_layout_only(sub) and _has_forbidden_char(sub) is None:
+                        counts[sub] += 1
+        return frozenset(tok for tok, _ in counts.most_common(max_vocab))
+
+    def build_support_pool_grammar(
+        self,
+        target_texts: Sequence[str],
+        item_id: str,
+        *,
+        max_vocab: int = 350,
+        extra_vocab: Iterable[str] = (),
+        allowed_unk_spans: tuple[UNKSpan, ...] = (),
+        require_spaces: Optional[bool] = None,
+    ) -> tuple[str, frozenset[str]]:
+        """Build a GBNF grammar over the top *max_vocab* support-pool tokens unioned with *extra_vocab*."""
+        core_tokens = self.extract_support_core_vocab(target_texts, max_vocab=max_vocab)
+        clean_extra = frozenset(
+            unicodedata.normalize("NFKC", tok)
+            for tok in extra_vocab
+            if tok and not _is_layout_only(tok) and _has_forbidden_char(tok) is None
+        )
+        top_tokens = core_tokens | clean_extra
+
+        if not top_tokens:
+            raise GrammarBuildError(
+                item_id=item_id,
+                reason="support pool produced empty vocabulary",
+            )
+
+        extra_punct = self.extract_corpus_punctuation(target_texts)
+        req_sp = _infer_require_spaces(target_texts) if require_spaces is None else require_spaces
+
+        grammar = self.build(
+            top_tokens,
+            item_id=item_id,
+            allowed_unk_spans=allowed_unk_spans,
+            extra_punct=extra_punct,
+            require_spaces=req_sp,
+        )
+        return grammar, top_tokens
+
+    def fit_sfl_parts(
+        self,
+        target_texts: Sequence[str],
+        *,
+        max_whole: int = 180,
+        max_stems: int = 80,
+        max_affixes: int = 16,
+    ) -> dict[str, Any]:
+        """Fit SFL Skip-Pheme parts ONCE per language support pool."""
+        from shunt_diffusion.sfl_tokenizer import SFLTokenizer
+
+        word_counts: collections.Counter[str] = collections.Counter()
+        for text in target_texts:
+            if not text:
+                continue
+            for raw_tok in text.split():
+                nfkc_tok = unicodedata.normalize("NFKC", raw_tok)
+                for sub in _split_punctuation(nfkc_tok):
+                    if sub and not _is_layout_only(sub) and _has_forbidden_char(sub) is None:
+                        word_counts[sub] += 1
+
+        if not word_counts:
+            raise GrammarBuildError(
+                item_id="SFL_POOL",
+                reason="support pool produced empty vocabulary for SFL grammar",
+            )
+
+        sfl = SFLTokenizer.fit(list(target_texts), mode="sfl_skippheme")
+
+        prefixes = tuple(sorted(
+            p for p, _ in sorted(sfl.prefixes.items(), key=lambda kv: (-kv[1], kv[0]))[:max_affixes]
+            if p and _has_forbidden_char(p) is None
+        ))
+        suffixes = tuple(sorted(
+            s for s, _ in sorted(sfl.suffixes.items(), key=lambda kv: (-kv[1], kv[0]))[:max_affixes]
+            if s and _has_forbidden_char(s) is None
+        ))
+
+        whole_vocab = frozenset(tok for tok, _ in word_counts.most_common(max_whole))
+
+        stem_counts: collections.Counter[str] = collections.Counter()
+        for word, cnt in word_counts.items():
+            lw = word.lower()
+            best_stem = word
+            matched_affix = False
+            for p in prefixes:
+                if lw.startswith(p) and len(word) - len(p) >= 3:
+                    best_stem = word[len(p):]
+                    matched_affix = True
+                    break
+            lc = best_stem.lower()
+            for s in suffixes:
+                if lc.endswith(s) and len(best_stem) - len(s) >= 3:
+                    best_stem = best_stem[: len(best_stem) - len(s)]
+                    matched_affix = True
+                    break
+            if matched_affix and len(best_stem) >= 3 and _has_forbidden_char(best_stem) is None:
+                stem_counts[best_stem] += cnt
+
+        stems = frozenset(st for st, _ in stem_counts.most_common(max_stems))
+        extra_punct = self.extract_corpus_punctuation(target_texts)
+        req_sp = _infer_require_spaces(target_texts)
+
+        return {
+            "whole_vocab": whole_vocab,
+            "prefixes": prefixes,
+            "suffixes": suffixes,
+            "stems": stems,
+            "extra_punct": extra_punct,
+            "require_spaces": req_sp,
+            "n_groups": len(sfl.groups),
+            "n_skip_frames": sum(len(v) for v in sfl.clause_skip_fwd.values()),
+        }
+
+    def build_sfl_grammar_from_parts(
+        self,
+        whole_vocab: frozenset[str],
+        prefixes: Sequence[str],
+        suffixes: Sequence[str],
+        stems: frozenset[str],
+        extra_punct: Iterable[str],
+        item_id: str,
+        *,
+        allowed_unk_spans: tuple[UNKSpan, ...] = (),
+        require_spaces: bool = True,
+    ) -> str:
+        """Assemble an SFL morpheme GBNF from pre-fitted parts in <1ms."""
+        if not whole_vocab:
+            raise GrammarBuildError(item_id=item_id, reason="whole_vocab is empty")
+
+        punct_list: list[str] = list(_PUNCTUATION_CHARS)
+        seen_punct = set(punct_list)
+        for ch in sorted(extra_punct):
+            if ch and ch not in seen_punct and _has_forbidden_char(ch) is None:
+                seen_punct.add(ch)
+                punct_list.append(ch)
+        punct_alts = [f'"{_escape_ebnf_literal(ch)}"' for ch in punct_list]
+
+        token_alts = [f'"{_escape_ebnf_literal(tok)}"' for tok in sorted(whole_vocab)]
+
+        unk_literals: list[str] = []
+        if allowed_unk_spans:
+            seen_unk: set[str] = set()
+            for span in allowed_unk_spans:
+                marker = unicodedata.normalize("NFKC", f"[UNK:{span.surface}]")
+                if marker not in seen_unk and _has_forbidden_char(marker) is None:
+                    seen_unk.add(marker)
+                    unk_literals.append(f'"{_escape_ebnf_literal(marker)}"')
+
+        has_morph = bool(stems and (prefixes or suffixes))
+        unit_choices = ["attested_token"]
+        if has_morph:
+            unit_choices.append("morph_word")
+        if unk_literals:
+            unit_choices.append("unk_marker")
+
+        sep = '" "' if require_spaces else '" "?'
+        lines: list[str] = [
+            'root           ::= translation',
+            'translation    ::= (" ")* lex_core (" ")* "\\n"?',
+            f'lex_core       ::= tok_unit ({sep} tok_unit)*',
+            f'tok_unit       ::= PUNCT? ({" | ".join(unit_choices)}) PUNCT?',
+            'PUNCT          ::= ' + ' | '.join(punct_alts),
+            'attested_token ::= ' + ' | '.join(token_alts),
+        ]
+        if has_morph:
+            pre_part = "morph_prefix? " if prefixes else ""
+            suf_part = " morph_suffix?" if suffixes else ""
+            lines.append(f'morph_word     ::= {pre_part}morph_stem{suf_part}')
+            if prefixes:
+                lines.append('morph_prefix   ::= ' + ' | '.join(f'"{_escape_ebnf_literal(p)}"' for p in sorted(prefixes)))
+            lines.append('morph_stem     ::= ' + ' | '.join(f'"{_escape_ebnf_literal(st)}"' for st in sorted(stems)))
+            if suffixes:
+                lines.append('morph_suffix   ::= ' + ' | '.join(f'"{_escape_ebnf_literal(s)}"' for s in sorted(suffixes)))
+        if unk_literals:
+            lines.append('unk_marker     ::= ' + ' | '.join(unk_literals))
+
+        return "\n".join(lines) + "\n"
+
+    def build_sfl_morpheme_grammar(
+        self,
+        target_texts: Sequence[str],
+        item_id: str,
+        *,
+        max_whole: int = 180,
+        max_stems: int = 80,
+        max_affixes: int = 16,
+        extra_vocab: Iterable[str] = (),
+        allowed_unk_spans: tuple[UNKSpan, ...] = (),
+        require_spaces: Optional[bool] = None,
+    ) -> tuple[str, frozenset[str], dict[str, Any]]:
+        """Build an SFL Skip-Pheme morpheme GBNF grammar from *target_texts*."""
+        parts = self.fit_sfl_parts(
+            target_texts,
+            max_whole=max_whole,
+            max_stems=max_stems,
+            max_affixes=max_affixes,
+        )
+        clean_extra = frozenset(
+            unicodedata.normalize("NFKC", tok)
+            for tok in extra_vocab
+            if tok and not _is_layout_only(tok) and _has_forbidden_char(tok) is None
+        )
+        whole_vocab = parts["whole_vocab"] | clean_extra
+        req_sp = parts["require_spaces"] if require_spaces is None else require_spaces
+        grammar = self.build_sfl_grammar_from_parts(
+            whole_vocab,
+            parts["prefixes"],
+            parts["suffixes"],
+            parts["stems"],
+            parts["extra_punct"],
+            item_id,
+            allowed_unk_spans=allowed_unk_spans,
+            require_spaces=req_sp,
+        )
+        combined_vocab = whole_vocab | parts["stems"]
+        stats: dict[str, Any] = {
+            "n_whole": len(whole_vocab),
+            "n_stems": len(parts["stems"]),
+            "n_prefixes": len(parts["prefixes"]),
+            "n_suffixes": len(parts["suffixes"]),
+            "n_groups": parts["n_groups"],
+            "n_skip_frames": parts["n_skip_frames"],
+            "require_spaces": req_sp,
+            "morpheme_parts": (
+                frozenset(parts["prefixes"]),
+                parts["stems"],
+                frozenset(parts["suffixes"]),
+            ),
+        }
+        return grammar, combined_vocab, stats

@@ -961,3 +961,79 @@ else:
     assert stdout == "OK", (
         f"vllm-env xgrammar Burmese/Nepali compile reported failure: {stdout}"
     )
+
+
+# ---------------------------------------------------------------------------
+# Phase 2 extensions: [UNK:span] slots, extra_punct, require_spaces,
+# support-pool GBNF, and SFL morpheme GBNF.
+# ---------------------------------------------------------------------------
+
+
+def test_grammar_builder_allowed_unk_spans_licenses_only_exact_spans():
+    from constrained_translation.grammar_builder import GrammarBuilder
+    from constrained_translation.protocol import UNKSpan
+
+    vocab = frozenset(["Dios", "creó"])
+    spans = (UNKSpan(surface="Melchizedek", start_char=0, end_char=11),)
+    grammar = GrammarBuilder().build(vocab, item_id="GEN 14:18", allowed_unk_spans=spans)
+    assert 'unk_marker     ::= "[UNK:Melchizedek]"' in grammar
+    assert "attested_token | unk_marker" in grammar
+
+
+def test_grammar_builder_extra_punct_and_optional_spaces():
+    from constrained_translation.grammar_builder import GrammarBuilder
+
+    vocab = frozenset(["ကောင်းကင်"])
+    grammar = GrammarBuilder().build(
+        vocab,
+        item_id="MYA 1",
+        extra_punct=["။", "،", "।"],
+        require_spaces=False,
+    )
+    assert '"။"' in grammar
+    assert '"،"' in grammar
+    assert '"।"' in grammar
+    assert '(" "? tok_unit)*' in grammar
+
+
+def test_build_support_pool_grammar_caps_vocab_and_extracts_script_punct():
+    from constrained_translation.grammar_builder import GrammarBuilder
+
+    pool = [
+        "ܒܪܫܝܬ ܒܪܐ ܐܠܗܐ؛",
+        "ܗܐ ܡܠܬܐ، ܘܐܠܗܐ؟",
+        "नमस्ते संसार।",
+        "ତୁମ୍ଭେମାନେ ଶୁଣ।",
+    ]
+    grammar, vocab = GrammarBuilder().build_support_pool_grammar(
+        pool, item_id="POOL", max_vocab=5
+    )
+    assert 1 <= len(vocab) <= 5
+    assert '"؛"' in grammar
+    assert '"،"' in grammar
+    assert '"؟"' in grammar
+    assert '"।"' in grammar
+
+
+def test_build_sfl_morpheme_grammar_produces_morph_rules():
+    from constrained_translation.grammar_builder import GrammarBuilder
+
+    # Build an agglutinative synthetic support pool so SFLTokenizer finds affixes + stems.
+    stems = ["kabal", "tikal", "lumal", "winak", "popol", "chimal", "tzibal"]
+    prefixes = ["x", "k", "n"]
+    suffixes = ["ik", "em", "oj", "al", "el"]
+    pool = []
+    for st in stems:
+        for pre in prefixes:
+            for suf in suffixes:
+                pool.append(f"{pre}{pre}{st}{suf} {pre}{pre}{st}{suf}.")
+
+    grammar, combined_vocab, stats = GrammarBuilder().build_sfl_morpheme_grammar(
+        pool, item_id="SFL"
+    )
+    assert stats["n_whole"] > 0
+    assert stats["n_prefixes"] > 0 or stats["n_suffixes"] > 0
+    assert stats["n_stems"] > 0
+    assert "morph_word" in grammar
+    assert "morph_stem" in grammar
+    assert len(combined_vocab) >= stats["n_whole"]

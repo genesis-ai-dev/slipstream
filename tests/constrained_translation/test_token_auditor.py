@@ -858,3 +858,49 @@ class TestSurfaceCompositionOnlyForLicensedIDs:
         assert surface_violations, (
             f"Expected a surface violation mentioning 'hello'; got: {result.violations}"
         )
+
+
+class TestAuditSurfaceText:
+    """Tests for zero-HTTP TokenAuditor.audit_surface_text()."""
+
+    def test_surface_audit_passes_attested_words_and_allowed_unk(self):
+        from constrained_translation.protocol import UNKSpan
+
+        auditor = TokenAuditor()
+        vocab = frozenset({"Dios", "creó", "los", "cielos"})
+        spans = (UNKSpan(surface="bereshit", start_char=0, end_char=8),)
+        res = auditor.audit_surface_text(
+            "[UNK:bereshit] Dios creó los cielos.",
+            vocab,
+            allowed_unk_spans=spans,
+        )
+        assert res.passed
+        assert res.violations == []
+        assert res.surface_attestation_similarity == 1.0
+
+    def test_surface_audit_rejects_unapproved_unk_and_foreign_word(self):
+        from constrained_translation.protocol import UNKSpan
+
+        auditor = TokenAuditor()
+        vocab = frozenset({"Dios", "creó"})
+        spans = (UNKSpan(surface="bereshit", start_char=0, end_char=8),)
+        res = auditor.audit_surface_text(
+            "Dios [UNK:other] inventedword",
+            vocab,
+            allowed_unk_spans=spans,
+        )
+        assert not res.passed
+        assert any("unapproved UNK" in v for v in res.violations)
+        assert any("inventedword" in v for v in res.violations)
+
+    def test_surface_audit_accepts_sfl_morpheme_combination(self):
+        auditor = TokenAuditor()
+        vocab = frozenset({"Dios"})
+        parts = (frozenset({"re"}), frozenset({"crea"}), frozenset({"dor"}))
+        res = auditor.audit_surface_text(
+            "Dios recreador",
+            vocab,
+            allow_morpheme_parts=parts,
+        )
+        assert res.passed
+        assert res.violations == []

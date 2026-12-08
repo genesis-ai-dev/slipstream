@@ -64,12 +64,22 @@ I9: Exactly one terminal event {success, hard_failure} per item in the log.
 
 from __future__ import annotations
 
+import threading
+import time
 import unicodedata
+from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field
-from typing import Optional
+from typing import Optional, Sequence
 
 from constrained_translation.example_selector import ExampleSelector
-from constrained_translation.grammar_builder import GrammarBuildError, GrammarBuilder
+from constrained_translation.grammar_builder import (
+    GrammarBuildError,
+    GrammarBuilder,
+    _escape_ebnf_literal,
+    _has_forbidden_char,
+    _infer_require_spaces,
+    _is_layout_only,
+)
 from constrained_translation.logger import JSONLLogger
 from constrained_translation.prompt_builder import PromptBuilder
 from constrained_translation.protocol import (
@@ -134,6 +144,60 @@ _AUDIT_FAILURE_ARTIFACT = "[AUDIT_FAILURE]"
 # BatchRunner
 # ---------------------------------------------------------------------------
 
+_VALID_AUDIT_MODES = frozenset({"strict_id", "surface_only", "none"})
+_VALID_GRAMMAR_MODES = frozenset({
+    "per_item_strict",
+    "per_item_surface",
+    "support_pool",
+    "sfl_morpheme",
+    "unconstrained",
+})
+
+
+class _ThreadSafeLogger:
+    """Thread-safe wrapper around JSONLLogger for concurrent batch execution."""
+
+    def __init__(self, inner: JSONLLogger) -> None:
+        self._inner = inner
+        self._lock = threading.Lock()
+
+    def log(self, event: str, **fields) -> None:
+        with self._lock:
+            self._inner.log(event, **fields)
+
+
+def _append_unk_to_grammar(base_grammar: str, unk_spans: tuple[UNKSpan, ...]) -> str:
+    """Append item-specific exact [UNK:surface] literals to a cached base GBNF."""
+    if not unk_spans:
+        return base_grammar
+    unk_literals: list[str] = []
+    seen: set[str] = set()
+    for span in unk_spans:
+        marker = unicodedata.normalize("NFKC", f"[UNK:{span.surface}]")
+        if marker not in seen and _has_forbidden_char(marker) is None:
+            seen.add(marker)
+            unk_literals.append(f'"{_escape_ebnf_literal(marker)}"')
+    if not unk_literals:
+        return base_grammar
+
+    out_lines: list[str] = []
+    for line in base_grammar.splitlines():
+        if line.startswith("tok_unit"):
+            # Insert unk_marker into the parenthesized core of tok_unit ::= PUNCT* (...) PUNCT*
+            if "(" in line and ")" in line:
+                lidx = line.index("(")
+                ridx = line.rindex(")")
+                inner = line[lidx + 1 : ridx]
+                if "unk_marker" not in inner:
+                    line = line[:ridx] + " | unk_marker" + line[ridx:]
+            else:
+                # tok_unit ::= PUNCT* attested_token PUNCT*
+                line = line.replace("attested_token", "(attested_token | unk_marker)")
+        out_lines.append(line)
+    out_lines.append("unk_marker     ::= " + " | ".join(unk_literals))
+    return "\n".join(out_lines) + "\n"
+
+
 class BatchRunner:
     """Coverage-first constrained translation batch loop.
 
@@ -172,7 +236,20 @@ class BatchRunner:
         n_coverage: int = 5,
         max_tokens: int = _DEFAULT_MAX_TOKENS,
         temperature: float = _DEFAULT_TEMPERATURE,
+        *,
+        allow_partial_coverage: bool = False,
+        audit_mode: str = "strict_id",
+        grammar_mode: str = "per_item_strict",
+        support_target_texts: Optional[Sequence[str]] = None,
+        max_workers: int = 1,
     ) -> None:
+        if audit_mode not in _VALID_AUDIT_MODES:
+            raise ValueError(f"Unknown audit_mode {audit_mode!r}; expected one of {sorted(_VALID_AUDIT_MODES)}")
+        if grammar_mode not in _VALID_GRAMMAR_MODES:
+            raise ValueError(f"Unknown grammar_mode {grammar_mode!r}; expected one of {sorted(_VALID_GRAMMAR_MODES)}")
+        if max_workers < 1:
+            raise ValueError(f"max_workers must be >= 1, got {max_workers}")
+
         self._source_file = source_file
         self._target_file = target_file
         self._backend = backend
@@ -182,6 +259,13 @@ class BatchRunner:
         self._n_coverage = n_coverage
         self._max_tokens = max_tokens
         self._temperature = temperature
+        self._allow_partial_coverage = allow_partial_coverage
+        self._audit_mode = audit_mode
+        self._grammar_mode = grammar_mode
+        self._support_target_texts = list(support_target_texts) if support_target_texts is not None else None
+        self._max_workers = max_workers
+        self.last_base_grammar_ms: float = 0.0
+        self.last_sfl_stats: dict = {}
 
         # Sub-components (constructed fresh; no shared state between run() calls)
         self._vocab_extractor = VocabExtractor()
@@ -223,8 +307,11 @@ class BatchRunner:
             )
 
         results: list[TranslationResult] = []
+        self.last_base_grammar_ms = 0.0
+        self.last_sfl_stats = {}
 
-        with JSONLLogger(self._log_path) as logger:
+        with JSONLLogger(self._log_path) as raw_logger:
+            logger = _ThreadSafeLogger(raw_logger) if self._max_workers > 1 else raw_logger
             # Build ExampleSelector once per run (loads BM25 index).
             # Retry calls use per-call n_coverage overrides — the index is NOT rebuilt.
             selector = ExampleSelector(
@@ -234,9 +321,80 @@ class BatchRunner:
                 n_coverage=self._n_coverage,
             )
 
-            for item in items:
-                result = self._process_item(item, selector, logger)
-                results.append(result)
+            # Optional language-level support-pool core precomputation (computed ONCE).
+            cached_core_vocab: Optional[frozenset[str]] = None
+            cached_corpus_punct: frozenset[str] = frozenset()
+            cached_sfl_parts: Optional[dict] = None
+            cached_morpheme_parts: Optional[tuple[frozenset[str], frozenset[str], frozenset[str]]] = None
+            corpus_require_spaces = True
+
+            if self._grammar_mode in ("per_item_surface", "support_pool", "sfl_morpheme"):
+                if self._support_target_texts is not None:
+                    pool_texts = self._support_target_texts
+                else:
+                    excluded_idxs = {it.exclude_idx for it in items if it.exclude_idx is not None}
+                    pool_texts = [
+                        selector._bm25.target_verses[idx]
+                        for idx in selector._bm25.valid_indices
+                        if idx not in excluded_idxs
+                    ]
+                corpus_require_spaces = _infer_require_spaces(pool_texts)
+
+                t_gram = time.monotonic()
+                if self._grammar_mode == "support_pool":
+                    cached_core_vocab = self._grammar_builder.extract_support_core_vocab(pool_texts)
+                    cached_corpus_punct = self._grammar_builder.extract_corpus_punctuation(pool_texts)
+                elif self._grammar_mode == "sfl_morpheme":
+                    cached_sfl_parts = self._grammar_builder.fit_sfl_parts(pool_texts)
+                    cached_morpheme_parts = (
+                        frozenset(cached_sfl_parts["prefixes"]),
+                        cached_sfl_parts["stems"],
+                        frozenset(cached_sfl_parts["suffixes"]),
+                    )
+                    self.last_sfl_stats = {
+                        "n_whole": len(cached_sfl_parts["whole_vocab"]),
+                        "n_stems": len(cached_sfl_parts["stems"]),
+                        "n_prefixes": len(cached_sfl_parts["prefixes"]),
+                        "n_suffixes": len(cached_sfl_parts["suffixes"]),
+                        "n_groups": cached_sfl_parts["n_groups"],
+                        "n_skip_frames": cached_sfl_parts["n_skip_frames"],
+                        "require_spaces": cached_sfl_parts["require_spaces"],
+                    }
+                self.last_base_grammar_ms = (time.monotonic() - t_gram) * 1000.0
+
+            if self._max_workers == 1:
+                for item in items:
+                    result = self._process_item(
+                        item,
+                        selector,
+                        logger,
+                        cached_core_vocab=cached_core_vocab,
+                        cached_corpus_punct=cached_corpus_punct,
+                        cached_sfl_parts=cached_sfl_parts,
+                        cached_morpheme_parts=cached_morpheme_parts,
+                        corpus_require_spaces=corpus_require_spaces,
+                    )
+                    results.append(result)
+            else:
+                ordered: list[Optional[TranslationResult]] = [None] * len(items)
+                with ThreadPoolExecutor(max_workers=self._max_workers) as pool:
+                    futures = {
+                        pool.submit(
+                            self._process_item,
+                            item,
+                            selector,
+                            logger,
+                            cached_core_vocab=cached_core_vocab,
+                            cached_corpus_punct=cached_corpus_punct,
+                            cached_sfl_parts=cached_sfl_parts,
+                            cached_morpheme_parts=cached_morpheme_parts,
+                            corpus_require_spaces=corpus_require_spaces,
+                        ): idx
+                        for idx, item in enumerate(items)
+                    }
+                    for fut, idx in futures.items():
+                        ordered[idx] = fut.result()
+                results = [r for r in ordered if r is not None]
 
             # ── Batch summary ─────────────────────────────────────────────
             rollup = RollupStats.compute(results)
@@ -263,7 +421,13 @@ class BatchRunner:
         self,
         item: BatchItem,
         selector: ExampleSelector,
-        logger: JSONLLogger,
+        logger: JSONLLogger | _ThreadSafeLogger,
+        *,
+        cached_core_vocab: Optional[frozenset[str]] = None,
+        cached_corpus_punct: frozenset[str] = frozenset(),
+        cached_sfl_parts: Optional[dict] = None,
+        cached_morpheme_parts: Optional[tuple[frozenset[str], frozenset[str], frozenset[str]]] = None,
+        corpus_require_spaces: bool = True,
     ) -> TranslationResult:
         """Run the full pipeline for one BatchItem."""
 
@@ -322,8 +486,8 @@ class BatchRunner:
 
             retry_count = self._max_retries if not coverage_pass else retry
 
-        # ── Hard failure: coverage never passed ───────────────────────────
-        if not coverage_pass:
+        # ── Hard failure: coverage never passed (only in strict coverage mode) ─
+        if not coverage_pass and not self._allow_partial_coverage and self._grammar_mode != "unconstrained":
             # Build deterministic [UNK:surface] failure artifact
             artifact = self._build_unk_artifact(source_text, unk_spans)
 
@@ -367,48 +531,136 @@ class BatchRunner:
                       + ", ".join(s.surface for s in unk_spans),
             )
 
-        # ── Coverage passed — extract target vocab ────────────────────────
-        attested_vocab = self._vocab_extractor.extract(examples)
+        # ── Target vocab + grammar ────────────────────────────────────────
+        active_unk_spans = unk_spans if self._allow_partial_coverage else ()
 
-        # ── Build grammar (failure → hard failure, no generate) ───────────
-        try:
-            grammar_str = self._grammar_builder.build(attested_vocab, item_id)
-        except GrammarBuildError as exc:
-            logger.log(
-                "hard_failure",
-                item_id=item_id,
-                reason="grammar_build_error",
-                error=str(exc),
-                retry_count=retry_count,
+        if self._grammar_mode == "unconstrained":
+            attested_vocab = self._vocab_extractor.extract(examples)
+            grammar_str = ""
+        elif self._grammar_mode == "support_pool":
+            assert cached_core_vocab is not None
+            ex_vocab = frozenset(
+                w
+                for w in self._vocab_extractor.extract(examples)
+                if w and not _is_layout_only(w) and _has_forbidden_char(w) is None
             )
+            attested_vocab = cached_core_vocab | ex_vocab
+            grammar_str = self._grammar_builder.build(
+                attested_vocab,
+                item_id,
+                allowed_unk_spans=active_unk_spans,
+                extra_punct=cached_corpus_punct,
+                require_spaces=corpus_require_spaces,
+                bounded_punct=True,
+            )
+        elif self._grammar_mode == "sfl_morpheme":
+            assert cached_sfl_parts is not None
+            ex_vocab = frozenset(
+                w
+                for w in self._vocab_extractor.extract(examples)
+                if w and not _is_layout_only(w) and _has_forbidden_char(w) is None
+            )
+            item_whole = cached_sfl_parts["whole_vocab"] | ex_vocab
+            attested_vocab = item_whole | cached_sfl_parts["stems"]
+            grammar_str = self._grammar_builder.build_sfl_grammar_from_parts(
+                item_whole,
+                cached_sfl_parts["prefixes"],
+                cached_sfl_parts["suffixes"],
+                cached_sfl_parts["stems"],
+                cached_sfl_parts["extra_punct"],
+                item_id,
+                allowed_unk_spans=active_unk_spans,
+                require_spaces=corpus_require_spaces,
+            )
+        elif self._grammar_mode == "per_item_surface":
+            attested_vocab = self._vocab_extractor.extract(examples)
+            try:
+                extra_punct = self._grammar_builder.extract_corpus_punctuation(
+                    [ex.target for ex in examples]
+                )
+                grammar_str = self._grammar_builder.build(
+                    attested_vocab,
+                    item_id,
+                    allowed_unk_spans=active_unk_spans,
+                    extra_punct=extra_punct,
+                    require_spaces=corpus_require_spaces,
+                    bounded_punct=True,
+                )
+            except GrammarBuildError as exc:
+                logger.log(
+                    "hard_failure",
+                    item_id=item_id,
+                    reason="grammar_build_error",
+                    error=str(exc),
+                    retry_count=retry_count,
+                )
+                stub_request = TranslationRequest(
+                    item_id=item_id,
+                    source_text=source_text,
+                    semantic_examples=tuple(
+                        ex for ex in examples if ex.selection_method == "semantic"
+                    ),
+                    coverage_examples=tuple(
+                        ex for ex in examples if ex.selection_method == "coverage"
+                    ),
+                    attested_vocab=attested_vocab,
+                    unk_spans=unk_spans,
+                    grammar_str="",
+                    prompt="",
+                )
+                return TranslationResult(
+                    item_id=item_id,
+                    source_text=source_text,
+                    translation="",
+                    coverage_pass=coverage_pass,
+                    retry_count=retry_count,
+                    hard_failure=True,
+                    generation_result=None,
+                    token_audit=None,
+                    request=stub_request,
+                    error=str(exc),
+                )
+        else:
+            # Default: per_item_strict
+            attested_vocab = self._vocab_extractor.extract(examples)
+            try:
+                grammar_str = self._grammar_builder.build(attested_vocab, item_id)
+            except GrammarBuildError as exc:
+                logger.log(
+                    "hard_failure",
+                    item_id=item_id,
+                    reason="grammar_build_error",
+                    error=str(exc),
+                    retry_count=retry_count,
+                )
 
-            stub_request = TranslationRequest(
-                item_id=item_id,
-                source_text=source_text,
-                semantic_examples=tuple(
-                    ex for ex in examples if ex.selection_method == "semantic"
-                ),
-                coverage_examples=tuple(
-                    ex for ex in examples if ex.selection_method == "coverage"
-                ),
-                attested_vocab=attested_vocab,
-                unk_spans=unk_spans,
-                grammar_str="",
-                prompt="",
-            )
+                stub_request = TranslationRequest(
+                    item_id=item_id,
+                    source_text=source_text,
+                    semantic_examples=tuple(
+                        ex for ex in examples if ex.selection_method == "semantic"
+                    ),
+                    coverage_examples=tuple(
+                        ex for ex in examples if ex.selection_method == "coverage"
+                    ),
+                    attested_vocab=attested_vocab,
+                    unk_spans=unk_spans,
+                    grammar_str="",
+                    prompt="",
+                )
 
-            return TranslationResult(
-                item_id=item_id,
-                source_text=source_text,
-                translation="",
-                coverage_pass=True,
-                retry_count=retry_count,
-                hard_failure=True,
-                generation_result=None,
-                token_audit=None,
-                request=stub_request,
-                error=str(exc),
-            )
+                return TranslationResult(
+                    item_id=item_id,
+                    source_text=source_text,
+                    translation="",
+                    coverage_pass=True,
+                    retry_count=retry_count,
+                    hard_failure=True,
+                    generation_result=None,
+                    token_audit=None,
+                    request=stub_request,
+                    error=str(exc),
+                )
 
         # ── Assemble prompt ───────────────────────────────────────────────
         request = TranslationRequest(
@@ -421,15 +673,16 @@ class BatchRunner:
                 ex for ex in examples if ex.selection_method == "coverage"
             ),
             attested_vocab=attested_vocab,
-            unk_spans=unk_spans,   # empty (coverage passed)
+            unk_spans=active_unk_spans,
             grammar_str=grammar_str,
             prompt="",  # filled below
         )
         prompt = self._prompt_builder.build(request)
         request.prompt = prompt
 
-        # ── Generate (grammar must be non-empty — invariant I5) ───────────
-        assert grammar_str, "Grammar must be non-empty before calling generate()"
+        # ── Generate (grammar must be non-empty except explicit unconstrained) ─
+        if self._grammar_mode != "unconstrained":
+            assert grammar_str, "Grammar must be non-empty before calling generate()"
         try:
             gen_result: GenerationResult = self._backend.generate(
                 prompt=prompt,
@@ -449,7 +702,7 @@ class BatchRunner:
                 item_id=item_id,
                 source_text=source_text,
                 translation="",
-                coverage_pass=True,
+                coverage_pass=coverage_pass,
                 retry_count=retry_count,
                 hard_failure=True,
                 generation_result=None,
@@ -458,14 +711,31 @@ class BatchRunner:
                 error=f"Backend generation failed: {exc}",
             )
 
-        # ── Token audit ───────────────────────────────────────────────────
+        # ── Token / surface audit ─────────────────────────────────────────
         all_examples = list(examples)
-        audit_result, provenance_map = self._token_auditor.audit(
-            token_ids=gen_result.token_ids,
-            attested_vocab=attested_vocab,
-            backend=self._backend,
-            examples=all_examples,
-        )
+        if self._audit_mode == "none":
+            audit_result = TokenAuditResult(
+                passed=True,
+                violations=[],
+                token_provenance_ratio=1.0,
+                surface_attestation_similarity=1.0,
+            )
+            provenance_map: TokenLicense = {}
+        elif self._audit_mode == "surface_only":
+            audit_result = self._token_auditor.audit_surface_text(
+                gen_result.text,
+                attested_vocab=attested_vocab,
+                allowed_unk_spans=active_unk_spans,
+                allow_morpheme_parts=cached_morpheme_parts,
+            )
+            provenance_map = {}
+        else:
+            audit_result, provenance_map = self._token_auditor.audit(
+                token_ids=gen_result.token_ids,
+                attested_vocab=attested_vocab,
+                backend=self._backend,
+                examples=all_examples,
+            )
 
         if not audit_result.passed:
             # Token audit failed → log violation event, then hard failure; reject model text
@@ -487,7 +757,7 @@ class BatchRunner:
                 item_id=item_id,
                 source_text=source_text,
                 translation=_AUDIT_FAILURE_ARTIFACT,
-                coverage_pass=True,
+                coverage_pass=coverage_pass,
                 retry_count=retry_count,
                 hard_failure=True,
                 generation_result=gen_result,
@@ -515,7 +785,7 @@ class BatchRunner:
             item_id=item_id,
             source_text=source_text,
             translation=gen_result.text,
-            coverage_pass=True,
+            coverage_pass=coverage_pass,
             retry_count=retry_count,
             hard_failure=False,
             generation_result=gen_result,

@@ -1460,3 +1460,149 @@ class TestBatchRunnerSelectorCaching:
         results, _ = runner.run(items)
         # The result must be produced (no crash); coverage may pass or hard-fail.
         assert len(results) == 1
+
+
+# ---------------------------------------------------------------------------
+# Phase 2 extensions: partial coverage, support-pool/SFL/unconstrained modes,
+# surface_only audit, and concurrent max_workers ordering.
+# ---------------------------------------------------------------------------
+
+
+class TestPhase2Modes:
+    def test_partial_coverage_allows_generation_with_unk_grammar(self, corpus_files, log_path):
+        src, tgt = corpus_files
+        captured = {}
+
+        class CapturingBackend:
+            def is_available(self):
+                return True
+
+            def tokenize(self, text):
+                return [1]
+
+            def decode_token(self, tid):
+                return "Dieu"
+
+            def decode_tokens(self, tids):
+                return "Dieu"
+
+            def generate(self, prompt, grammar, max_tokens, temperature=0.0):
+                captured["prompt"] = prompt
+                captured["grammar"] = grammar
+                return GenerationResult(
+                    text="Dieu [UNK:xyzzy]",
+                    token_ids=[],
+                    prompt_tokens=10,
+                    output_tokens=2,
+                    generation_ms=10.0,
+                )
+
+        runner = BatchRunner(
+            source_file=src,
+            target_file=tgt,
+            backend=CapturingBackend(),
+            log_path=log_path,
+            max_retries=0,
+            n_semantic=2,
+            n_coverage=2,
+            allow_partial_coverage=True,
+            audit_mode="surface_only",
+            grammar_mode="per_item_surface",
+        )
+        items = [BatchItem("P 1:1", "God xyzzy", exclude_idx=None)]
+        results, rollup = runner.run(items)
+        assert len(results) == 1
+        assert not results[0].hard_failure
+        assert "[UNK:xyzzy]" in captured["prompt"]
+        assert '"[UNK:xyzzy]"' in captured["grammar"]
+        assert rollup.hard_failure_pct == 0.0
+
+    def test_support_pool_and_concurrent_workers_preserve_order(self, corpus_files, log_path):
+        src, tgt = corpus_files
+
+        class EchoBackend:
+            def is_available(self):
+                return True
+
+            def tokenize(self, text):
+                return []
+
+            def decode_token(self, tid):
+                return ""
+
+            def decode_tokens(self, tids):
+                return ""
+
+            def generate(self, prompt, grammar, max_tokens, temperature=0.0):
+                assert 'attested_token ::=' in grammar
+                return GenerationResult(
+                    text="Dieu créa",
+                    token_ids=[],
+                    prompt_tokens=8,
+                    output_tokens=2,
+                    generation_ms=5.0,
+                )
+
+        runner = BatchRunner(
+            source_file=src,
+            target_file=tgt,
+            backend=EchoBackend(),
+            log_path=log_path,
+            max_retries=0,
+            n_semantic=2,
+            n_coverage=2,
+            allow_partial_coverage=True,
+            audit_mode="surface_only",
+            grammar_mode="support_pool",
+            support_target_texts=_TARGET_LINES,
+            max_workers=3,
+        )
+        items = [
+            BatchItem(f"ID {i}", _SOURCE_LINES[i], exclude_idx=i)
+            for i in range(4)
+        ]
+        results, _ = runner.run(items)
+        assert [r.item_id for r in results] == [f"ID {i}" for i in range(4)]
+        assert all(not r.hard_failure for r in results)
+
+    def test_unconstrained_mode_passes_empty_grammar_and_skips_audit(self, corpus_files, log_path):
+        src, tgt = corpus_files
+        seen_grammars = []
+
+        class UnconstrainedBackend:
+            def is_available(self):
+                return True
+
+            def tokenize(self, text):
+                raise AssertionError("tokenize should not be called when audit_mode=none")
+
+            def decode_token(self, tid):
+                return ""
+
+            def decode_tokens(self, tids):
+                return ""
+
+            def generate(self, prompt, grammar, max_tokens, temperature=0.0):
+                seen_grammars.append(grammar)
+                return GenerationResult(
+                    text="anything goes",
+                    token_ids=[],
+                    prompt_tokens=8,
+                    output_tokens=2,
+                    generation_ms=5.0,
+                )
+
+        runner = BatchRunner(
+            source_file=src,
+            target_file=tgt,
+            backend=UnconstrainedBackend(),
+            log_path=log_path,
+            max_retries=0,
+            grammar_mode="unconstrained",
+            audit_mode="none",
+        )
+        items = [BatchItem("U 1:1", "God created xyzzy", exclude_idx=None)]
+        results, _ = runner.run(items)
+        assert seen_grammars == [""]
+        assert not results[0].hard_failure
+        assert results[0].translation == "anything goes"

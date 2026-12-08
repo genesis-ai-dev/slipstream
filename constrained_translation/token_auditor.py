@@ -77,7 +77,12 @@ import re
 import unicodedata
 from typing import Iterable, Optional
 
-from constrained_translation.protocol import AlignedExample, BackendProtocol, TokenAuditResult
+from constrained_translation.protocol import (
+    AlignedExample,
+    BackendProtocol,
+    TokenAuditResult,
+    UNKSpan,
+)
 
 # ---------------------------------------------------------------------------
 # Type alias
@@ -607,3 +612,108 @@ class TokenAuditor:
             token_provenance_ratio=token_provenance_ratio,
             surface_attestation_similarity=surface_attestation_similarity,
         ), seen_provenance
+
+    def audit_surface_text(
+        self,
+        text: str,
+        attested_vocab: frozenset[str],
+        *,
+        allowed_unk_spans: tuple[UNKSpan, ...] = (),
+        allow_morpheme_parts: Optional[
+            tuple[frozenset[str], frozenset[str], frozenset[str]]
+        ] = None,
+    ) -> TokenAuditResult:
+        """Surface-only provenance audit with zero backend HTTP calls.
+
+        Checks generated *text* directly against *attested_vocab* (NFKC
+        surface units), permitting exact ``[UNK:<surface>]`` markers listed in
+        *allowed_unk_spans* while rejecting any unapproved ``[UNK:…]`` markers.
+        When *allow_morpheme_parts* ``(prefixes, stems, suffixes)`` is given,
+        also accepts words decomposing as ``prefix? + stem + suffix?``.
+        """
+        nfkc_text = _nfkc(text or "").strip()
+        if not nfkc_text:
+            return TokenAuditResult(
+                passed=False,
+                violations=["empty generation output"],
+                token_provenance_ratio=0.0,
+                surface_attestation_similarity=0.0,
+            )
+
+        # Remove exact approved [UNK:<surface>] markers before lexical check.
+        allowed_markers = {
+            _nfkc(f"[UNK:{span.surface}]")
+            for span in allowed_unk_spans
+        }
+        cleaned = nfkc_text
+        for marker in sorted(allowed_markers, key=len, reverse=True):
+            cleaned = cleaned.replace(marker, " ")
+
+        violations: list[str] = []
+        for match in _UNK_MARKER_RE.finditer(cleaned):
+            violations.append(
+                f"unapproved UNK marker {match.group(0)!r} in model output"
+            )
+        cleaned = _UNK_MARKER_RE.sub(" ", cleaned)
+
+        words = _surface_words_from_text(cleaned)
+        if not words and not allowed_markers:
+            violations.append("output contains no attested lexical words")
+            return TokenAuditResult(
+                passed=False,
+                violations=violations,
+                token_provenance_ratio=0.0,
+                surface_attestation_similarity=0.0,
+            )
+
+        def _is_morpheme_valid(word: str) -> bool:
+            if allow_morpheme_parts is None:
+                return False
+            prefixes, stems, suffixes = allow_morpheme_parts
+            if word in stems:
+                return True
+            cand_prefixes = [""] + [p for p in prefixes if word.lower().startswith(p)]
+            for pre in cand_prefixes:
+                rem = word[len(pre):]
+                if rem in stems:
+                    return True
+                for suf in suffixes:
+                    if suf and rem.lower().endswith(suf) and len(rem) > len(suf):
+                        stem_cand = rem[: len(rem) - len(suf)]
+                        if stem_cand in stems:
+                            return True
+            return False
+
+        total_weight = 0.0
+        weighted_sim = 0.0
+        n_attested = 0
+
+        for word in words:
+            w_len = len(word)
+            total_weight += w_len
+            if word in attested_vocab or _is_morpheme_valid(word):
+                n_attested += 1
+                weighted_sim += 1.0 * w_len
+            else:
+                violations.append(
+                    f"surface word {word!r} is not in attested_vocab"
+                )
+                # Bound Levenshtein scan for diagnostics on large support pools.
+                best_sim = 0.0
+                if len(attested_vocab) <= 500:
+                    for av in attested_vocab:
+                        max_len = max(w_len, len(av))
+                        if max_len > 0:
+                            sim = 1.0 - _levenshtein(word, av) / max_len
+                            if sim > best_sim:
+                                best_sim = sim
+                weighted_sim += best_sim * w_len
+
+        surf_sim = (weighted_sim / total_weight) if total_weight > 0 else 1.0
+        prov_ratio = (n_attested / len(words)) if words else 1.0
+        return TokenAuditResult(
+            passed=len(violations) == 0,
+            violations=violations,
+            token_provenance_ratio=prov_ratio,
+            surface_attestation_similarity=surf_sim,
+        )
