@@ -1,0 +1,1416 @@
+{
+  "timestamp": "2026-12-10 14:56:00 MST",
+  "book": "1JN",
+  "device": "cuda:0",
+  "languages": [
+    "spa",
+    "aii",
+    "nlx",
+    "juy",
+    "sus",
+    "ttc"
+  ],
+  "max_tokens": 160,
+  "max_draft_len": 4,
+  "zipf_core_k": 200,
+  "compact_active_rows": true,
+  "B_pure": {
+    "summary": {
+      "n_total": 630,
+      "chrf_pp": 34.14,
+      "bleu": 4.38,
+      "term_cons": 0.8859,
+      "word_edit_rate": 0.9772,
+      "oov_word_pct": 14.94,
+      "mean_max_ex_jaccard": 0.1449,
+      "support_char4_jaccard": 0.2504,
+      "wall_sec": 8.7,
+      "prefill_sec": 0.0,
+      "verses_per_sec": 12.12,
+      "aggregate_tok_per_sec": 313.97,
+      "decode_tok_per_sec": 313.97,
+      "mean_forward_passes": 1.0,
+      "tokens_per_pass": 26.12,
+      "planning_ms": 8696.21,
+      "support_fit_ms": 4719.62,
+      "shunt_infer_ms": 3976.58,
+      "shunt_book_infer_sec": 3.98,
+      "blank_rate": 0.0074,
+      "macro_accepts_by_type": {},
+      "total_wall_sec_all_langs": 52.177,
+      "ep_blank_verse_pct": 15.71,
+      "ep_total_blanks_emitted": 19.5,
+      "ep_oov_blank_precision": 0.316,
+      "ep_oov_blank_recall": 0.1097,
+      "ep_oov_blank_f1": 0.1605
+    },
+    "per_lang": {
+      "spa": {
+        "n": 105,
+        "chrf_pp": 41.455,
+        "bleu": 11.0,
+        "term_cons": 0.8867,
+        "word_edit_rate": 0.7956,
+        "oov_word_pct": 0.79,
+        "mean_max_ex_jaccard": 0.1449,
+        "support_char4_jaccard": 0.2487,
+        "wall_sec": 9.021,
+        "prefill_sec": 0.0,
+        "verses_per_sec": 11.64,
+        "aggregate_tok_per_sec": 293.54,
+        "decode_tok_per_sec": 293.54,
+        "total_output_tokens": 2648,
+        "gpu_forward_calls": 0,
+        "mean_forward_passes": 1.0,
+        "tokens_per_pass": 25.219,
+        "macro_accepts_by_type": {},
+        "epistemic": {
+          "blank_verse_pct": 16.19,
+          "total_blanks_emitted": 20,
+          "oov_blank_precision": 0.35,
+          "oov_blank_recall": 0.1373,
+          "oov_blank_f1": 0.1972
+        },
+        "planning_ms": 9021.05,
+        "support_fit_ms": 4626.55,
+        "shunt_infer_ms": 4394.5,
+        "shunt_book_infer_sec": 4.3945,
+        "blank_rate": 0.0076,
+        "samples": {
+          "1JN 1:1": {
+            "src": "That which was from the beginning—which we have heard, which we have seen with our eyes, which we have looked at, and our hands have touched—it is about the Word of life.",
+            "ref": "Lo que fue desde el principio, que ha llegado a nuestros oídos, y que hemos visto con nuestros ojos, mirándolo y tocándolo con nuestras manos, acerca de la Palabra de vida.",
+            "hyp": "y que oídos de la desde deos del y oídos que que hemos visto con nuestros ojos de la cual de en y nuestro las manos de en principio de la palabra de vida",
+            "annot": "y que oídos de la desde deos del y oídos que que hemos visto con nuestros ojos de la cual de en y nuestro las manos de en principio de la palabra de vida"
+          },
+          "1JN 1:10": {
+            "src": "If we say that we have not sinned, we make him out to be a liar, and his word is not in us.",
+            "ref": "Si decimos que no tenemos pecado, lo hacemos mentiroso a él y su palabra no está en nosotros.",
+            "hyp": "si no digo que es si no esos en él y y aos lo mantengo su palabra que no en nosotros",
+            "annot": "si no digo que es si no esos en él y y aos lo mantengo su palabra que no en nosotros"
+          },
+          "1JN 2:8": {
+            "src": "Yet I am writing a new commandment to you, which is true in Christ and in you, because the darkness is passing away, and the true light is already shining.",
+            "ref": "De nuevo, les doy un nuevo mandamiento, que es verdadero en él y en ustedes; porque la noche está cerca de su final y la luz verdadera está brillando.",
+            "hyp": "pero yo soy escribo un nuevo mandamiento que la porque que es verdadero en cristo y en la porque la oscuridad es la la verdadero y la la luz es la verdadero",
+            "annot": "pero yo soy escribo un nuevo mandamiento que la porque que es verdadero en cristo y en la porque la oscuridad es la la verdadero y la la luz es la verdadero"
+          }
+        }
+      },
+      "aii": {
+        "n": 105,
+        "chrf_pp": 35.089,
+        "bleu": 3.229,
+        "term_cons": 0.8869,
+        "word_edit_rate": 1.0116,
+        "oov_word_pct": 19.09,
+        "mean_max_ex_jaccard": 0.1557,
+        "support_char4_jaccard": 0.232,
+        "wall_sec": 7.7893,
+        "prefill_sec": 0.0,
+        "verses_per_sec": 13.48,
+        "aggregate_tok_per_sec": 271.14,
+        "decode_tok_per_sec": 271.14,
+        "total_output_tokens": 2112,
+        "gpu_forward_calls": 0,
+        "mean_forward_passes": 1.0,
+        "tokens_per_pass": 20.114,
+        "macro_accepts_by_type": {},
+        "epistemic": {
+          "blank_verse_pct": 13.33,
+          "total_blanks_emitted": 15,
+          "oov_blank_precision": 0.4667,
+          "oov_blank_recall": 0.1111,
+          "oov_blank_f1": 0.1795
+        },
+        "planning_ms": 7789.33,
+        "support_fit_ms": 4412.24,
+        "shunt_infer_ms": 3377.08,
+        "shunt_book_infer_sec": 3.3771,
+        "blank_rate": 0.007,
+        "samples": {
+          "1JN 1:1": {
+            "src": "That which was from the beginning—which we have heard, which we have seen with our eyes, which we have looked at, and our hands have touched—it is about the Word of life.",
+            "ref": "ܗ̇ܘ ܕܝܼܗܘܵܐ ܡ̣ܢ ܒܪܵܫܝܼܬ، ܗ̇ܘ ܕܫܡܝܼܥ ܠܲܢ، ܗ̇ܘ ܕܚܙܹܐ ܠܲܢ ܒܥܲܝܢܲܢ̈، ܗ̇ܘ ܕܚܝܼܪܲܢ ܒܝܼܹܗ ܘܕܩܝܼܪܲܢ ܒܝܼܹܗ ܒܐܝܼܕܵܬܲܢ̈، ܐܵܗܵܐ ܝܠܹܗ ܗܹܡܸܙܡܵܢ ܕܚܲܝܹ̈ܐ.",
+            "hyp": "ܫܡܝܼܥ ܠܲܢ ܒܘܼܬ ܐ ܫܘܼܪܵܝܵܐ ܐ ܝܘܲܚ ܐܝܼܬ ܐ ܝܘܲܚ ܐ ܝܘܲܚ ܠܲܢܲܢ ܡ̣ܢ ܫܘܼܪܵܝܵܐ ܐ ܐ ܐܲܢ ܡ̣ܢ ܐ ܘܕܩܝܼܪܹܗ ܝܠܵܗ̇ ܒܘܼܬ ܗܹܡܸܙܡܵܢ ܐ ܕܚܲܝܹ̈ܐ",
+            "annot": "ܫܡܝܼܥ ܠܲܢ ܒܘܼܬ ܐ ܫܘܼܪܵܝܵܐ ܐ ܝܘܲܚ ܐܝܼܬ ܐ ܝܘܲܚ ܐ ܝܘܲܚ ܠܲܢܲܢ ܡ̣ܢ ܫܘܼܪܵܝܵܐ ܐ ܐ ܐܲܢ ܡ̣ܢ ܐ ܘܕܩܝܼܪܹܗ ܝܠܵܗ̇ ܒܘܼܬ ܗܹܡܸܙܡܵܢ ܐ ܕܚܲܝܹ̈ܐ"
+          },
+          "1JN 1:10": {
+            "src": "If we say that we have not sinned, we make him out to be a liar, and his word is not in us.",
+            "ref": "ܐܸܢ ܐܵܡܪܲܚ ܕܠܹܐ ܝܘܲܚ ܚܸܛܝܹܐ، ܒܸܥܒ݂ܵܕܘܼܗ‌ܝ ܝܘܲܚ ܐܲܝܟ݂ ܕܐܸܢ ܕܲܓܵܠܵܐ ܝܠܹܗ، ܘܗܹܡܸܙܡܵܢܹܗ ܠܹܐ ܝܠܵܗ̇ ܒܝܼܲܢ.",
+            "hyp": "ܐܸܢ ܐܲܚܢܲܢ ܠܹܐ ܝܵܕܥܹܢܹܗ ܐܸܢ ܠܹܐ ܝܠܹܗ ܠܲܢ ܝܵܕܥܹܢܹܗ ܐ ܗܹܡܸܙܡܵܢ ܝܵܕܥܹܢܹܗ ܐ ܝܵܕܥܹܢܹܗ ܘܗܹܡܸܙܡܵܢܹܗ ܝܠܹܗ ܠܹܐ ܝܠܹܗ ܐܸܠܲܢ",
+            "annot": "ܐܸܢ ܐܲܚܢܲܢ ܠܹܐ ܝܵܕܥܹܢܹܗ ܐܸܢ ܠܹܐ ܝܠܹܗ ܠܲܢ ܝܵܕܥܹܢܹܗ ܐ ܗܹܡܸܙܡܵܢ ܝܵܕܥܹܢܹܗ ܐ ܝܵܕܥܹܢܹܗ ܘܗܹܡܸܙܡܵܢܹܗ ܝܠܹܗ ܠܹܐ ܝܠܹܗ ܐܸܠܲܢ"
+          },
+          "1JN 2:8": {
+            "src": "Yet I am writing a new commandment to you, which is true in Christ and in you, because the darkness is passing away, and the true light is already shining.",
+            "ref": "ܡ̣ܢ ܗ̇ܘ ܓܹܒܵܐ ܐܚܹܪܢܵܐ، ܦܘܼܩܕܵܢܵܐ ܚܵܕܬܵ‌ܐ ܒܸܟܬܵܒ݂ܵܐ ܝܘܸܢ ܐܸܠܵܘܟ݂ܘܿܢ، ܗ̇ܘ ܕܫܲܪܝܼܪܵܐ ܝܠܹܗ ܒܝܼܹܗ ܘܒܝܼܵܘܟ݂ܘܿܢ، ܣܵܒܵܒ ܥܒ݂ܝܼܪܹܗ ܚܸܫܟܵܐ، ܘܐܵܕܝܼܵܐ ܒܸܙܪܵܩܵܐ ܝܠܹܗ ܒܲܗܪܵܐ ܫܲܪܝܼܪܵܐ.",
+            "hyp": "ܐܝܼܢܵܐ ܐܵܢܵܐ ܝܘܸܢ ܒܲܗܪܵܐ ܚܵܕܬܵ ܦܘܼܩܕܵܢܵܐ ܚܵܕܬܵ ܐ ܝܠܹܗ ܝܠܹܗ ܣܵܒܵܒ ܡܫܝܼܚܵܐ ܝܠܹܗ ܝܘܸܢ ܒܲܗܪܵܐ ܣܵܒܵܒ ܚܸܫܟܵܐ ܝܠܹܗ ܐܝܼܢܵܐ ܣܵܒܵܒ ܗܸܫ ܚܸܫܟܵܐ ܒܲܗܪܵܐ ܫܲܪܝܼܪܵܐ ܝܠܹܗ ܐ",
+            "annot": "ܐܝܼܢܵܐ ܐܵܢܵܐ ܝܘܸܢ ܒܲܗܪܵܐ ܚܵܕܬܵ ܦܘܼܩܕܵܢܵܐ ܚܵܕܬܵ ܐ ܝܠܹܗ ܝܠܹܗ ܣܵܒܵܒ ܡܫܝܼܚܵܐ ܝܠܹܗ ܝܘܸܢ ܒܲܗܪܵܐ ܣܵܒܵܒ ܚܸܫܟܵܐ ܝܠܹܗ ܐܝܼܢܵܐ ܣܵܒܵܒ ܗܸܫ ܚܸܫܟܵܐ ܒܲܗܪܵܐ ܫܲܪܝܼܪܵܐ ܝܠܹܗ ܐ"
+          }
+        }
+      },
+      "nlx": {
+        "n": 105,
+        "chrf_pp": 34.544,
+        "bleu": 3.204,
+        "term_cons": 0.8774,
+        "word_edit_rate": 0.8779,
+        "oov_word_pct": 0.63,
+        "mean_max_ex_jaccard": 0.1405,
+        "support_char4_jaccard": 0.2794,
+        "wall_sec": 8.3518,
+        "prefill_sec": 0.0,
+        "verses_per_sec": 12.57,
+        "aggregate_tok_per_sec": 297.54,
+        "decode_tok_per_sec": 297.54,
+        "total_output_tokens": 2485,
+        "gpu_forward_calls": 0,
+        "mean_forward_passes": 1.0,
+        "tokens_per_pass": 23.667,
+        "macro_accepts_by_type": {},
+        "epistemic": {
+          "blank_verse_pct": 16.19,
+          "total_blanks_emitted": 19,
+          "oov_blank_precision": 0.3684,
+          "oov_blank_recall": 0.1458,
+          "oov_blank_f1": 0.209
+        },
+        "planning_ms": 8351.75,
+        "support_fit_ms": 4598.98,
+        "shunt_infer_ms": 3752.77,
+        "shunt_book_infer_sec": 3.7528,
+        "blank_rate": 0.0076,
+        "samples": {
+          "1JN 1:1": {
+            "src": "That which was from the beginning—which we have heard, which we have seen with our eyes, which we have looked at, and our hands have touched—it is about the Word of life.",
+            "ref": "ता जीवणान वचनान बाराम जो केलीन सुरवातीम रेन एतो। जाह आमु होमल्या, एने आमु ताह आमरा डोला केरीन देख्या; एने आथा केरीन सापलेल।",
+            "hyp": "एने डोला सुरवात रेन सुरवात हे काय आमु होमलेल हेते काय आमु माय दिखेल हे एने डोला हे आमु हे हे हे एने हे आथ जो दिखेल हे एने जो वचन माय हे",
+            "annot": "एने डोला सुरवात रेन सुरवात हे काय आमु होमलेल हेते काय आमु माय दिखेल हे एने डोला हे आमु हे हे हे एने हे आथ जो दिखेल हे एने जो वचन माय हे"
+          },
+          "1JN 1:10": {
+            "src": "If we say that we have not sinned, we make him out to be a liar, and his word is not in us.",
+            "ref": "एने केदी आपु केहु आमु पाप नाह केऱ्या, ते आपु बोगवानाह जुठो ठेरावतेह, एने तान वचन आपु माय नाह सोतो।",
+            "hyp": "केदी आमु केतेह काय आमु काय नाह काय काय काय केदी काय काय काय नाह हे एने तान वचन माय नाह किरेल हे",
+            "annot": "केदी आमु केतेह काय आमु काय नाह काय काय काय केदी काय काय काय नाह हे एने तान वचन माय नाह किरेल हे"
+          },
+          "1JN 2:8": {
+            "src": "Yet I am writing a new commandment to you, which is true in Christ and in you, because the darkness is passing away, and the true light is already shining.",
+            "ref": "तीबी मी तुमूह नोवालो उकुम लेखथु, एने जो मसी माय एने तुमरी माय खेरलो ठेराथे; काहाकाय आदारलो खेतेम ईती जाथे एने खेरायीन उजालो एवी चोमेकणे बाजरिनोह।",
+            "hyp": "तीबी मी हे एने एक नोवालो उकुम हे काहाकाय खेरलो हे मसी माय हे एने खीरलो हे काहाकाय मी मसी हे जो खेरलो हे एने खेरलो उजालो हे खेरलो हे",
+            "annot": "तीबी मी हे एने एक नोवालो उकुम हे काहाकाय खेरलो हे मसी माय हे एने खीरलो हे काहाकाय मी मसी हे जो खेरलो हे एने खेरलो उजालो हे खेरलो हे"
+          }
+        }
+      },
+      "juy": {
+        "n": 105,
+        "chrf_pp": 24.771,
+        "bleu": 0.358,
+        "term_cons": 0.8977,
+        "word_edit_rate": 1.3183,
+        "oov_word_pct": 68.41,
+        "mean_max_ex_jaccard": 0.1103,
+        "support_char4_jaccard": 0.1838,
+        "wall_sec": 8.7913,
+        "prefill_sec": 0.0,
+        "verses_per_sec": 11.94,
+        "aggregate_tok_per_sec": 331.23,
+        "decode_tok_per_sec": 331.23,
+        "total_output_tokens": 2912,
+        "gpu_forward_calls": 0,
+        "mean_forward_passes": 1.0,
+        "tokens_per_pass": 27.733,
+        "macro_accepts_by_type": {},
+        "epistemic": {
+          "blank_verse_pct": 16.19,
+          "total_blanks_emitted": 20,
+          "oov_blank_precision": 0.35,
+          "oov_blank_recall": 0.0959,
+          "oov_blank_f1": 0.1505
+        },
+        "planning_ms": 8791.35,
+        "support_fit_ms": 4952.83,
+        "shunt_infer_ms": 3838.51,
+        "shunt_book_infer_sec": 3.8385,
+        "blank_rate": 0.0077,
+        "samples": {
+          "1JN 1:1": {
+            "src": "That which was from the beginning—which we have heard, which we have seen with our eyes, which we have looked at, and our hands have touched—it is about the Word of life.",
+            "ref": "ଆମ୍ମୁଙ୍‌ ଆନା ଡକୋଲନ୍‌, ତି ଅନମେଙନ୍‌ ଆ ବର୍ନେ ଇନ୍‌ଲେନ୍‌ ଏବର୍ତନାୟ୍‌; ଆ ବର୍ନେନ୍‌ ଇନ୍‌ଲେନ୍‌ ଏଅମ୍‌ଡଙ୍‌ଲାୟ୍‌, ଆନିନ୍‌ଆଡଙ୍‌ ଏଗିୟ୍‌ଲାୟ୍‌, ଆନିନ୍‌ଆଡଙ୍‌ ମନଙ୍‌ ଏସେକ୍କୁଲାୟ୍‌ କି ଅସିଲେନ୍‌ ବାତ୍ତେ ଏସୁଙେଲାୟ୍‌ ।",
+            "hyp": "ଆରି ଆ ଆମ୍ମୁଙ୍ ସିଲଡ୍ ଆରି ଆମ୍ମୁଙ୍ ସିଲଡ୍ ଇନ୍ ଲେନ୍ ତି ଆ ବର୍ନେ ଆ ବର୍ନେ ଆ ଗିୟ୍ ଲୋଙ୍ ଲେନ୍ ତି ଆ ବର୍ନେ ଆ ଆ ଆ ଆରି ଲେନ୍ ଆ ଆସିନ୍ ତି ଆ ବର୍ନେ ତି ଆ ବର୍ନେ ଅମ୍ ଡଙ୍ ଲେନ୍",
+            "annot": "ଆରି ଆ ଆମ୍ମୁଙ୍ ସିଲଡ୍ ଆରି ଆମ୍ମୁଙ୍ ସିଲଡ୍ ଇନ୍ ଲେନ୍ ତି ଆ ବର୍ନେ ଆ ବର୍ନେ ଆ ଗିୟ୍ ଲୋଙ୍ ଲେନ୍ ତି ଆ ବର୍ନେ ଆ ଆ ଆ ଆରି ଲେନ୍ ଆ ଆସିନ୍ ତି ଆ ବର୍ନେ ତି ଆ ବର୍ନେ ଅମ୍ ଡଙ୍ ଲେନ୍"
+          },
+          "1JN 1:10": {
+            "src": "If we say that we have not sinned, we make him out to be a liar, and his word is not in us.",
+            "ref": "ଇନ୍‌ଲେଞ୍ଜି ଅମଙ୍‌ଲେନ୍‌ ଇର୍ସେ ତଡ୍‌, ଗାମ୍‌ଲେ ବର୍ରନ୍‌ବୋ ଡେନ୍‌, ଏତ୍ତେଲ୍‌ଡେନ୍‌ ଇନ୍‌ଲେଞ୍ଜି ଇସ୍ୱରନ୍‌ଆଡଙ୍‌ ପାତ୍ୟାମର୍‌ ଗାମ୍‌ଲେ ଅବ୍‌ଡୋସାତବୋ, ଆରି ଆ ବର୍ନେନ୍‌ ଅମଙ୍‌ବାଲେନ୍‌ ଅବୟ୍‌ ତଡ୍‌ ।",
+            "hyp": "ଏତ୍ତେଲ୍ ଡେନ୍ ଇନ୍ ଲେନ୍ ଆଡଙ୍ ଆ ଆନିନ୍ ଆଡଙ୍ ଅବ୍ ଆ ଆ ଡେନ୍ ଆଡଙ୍ ଡେନ୍ ଡେନ୍ ତଡ୍ ତଡ୍ ଡେନ୍ ଏତ୍ତେଲ୍ ଡେନ୍ ଇସ୍ୱରନ୍ ଆ ବର୍ନେ ପାତ୍ୟାମର୍ ତଡ୍ ପାତ୍ୟାମର୍ ତଡ୍",
+            "annot": "ଏତ୍ତେଲ୍ ଡେନ୍ ଇନ୍ ଲେନ୍ ଆଡଙ୍ ଆ ଆନିନ୍ ଆଡଙ୍ ଅବ୍ ଆ ଆ ଡେନ୍ ଆଡଙ୍ ଡେନ୍ ଡେନ୍ ତଡ୍ ତଡ୍ ଡେନ୍ ଏତ୍ତେଲ୍ ଡେନ୍ ଇସ୍ୱରନ୍ ଆ ବର୍ନେ ପାତ୍ୟାମର୍ ତଡ୍ ପାତ୍ୟାମର୍ ତଡ୍"
+          },
+          "1JN 2:8": {
+            "src": "Yet I am writing a new commandment to you, which is true in Christ and in you, because the darkness is passing away, and the true light is already shining.",
+            "ref": "ବନ୍‌ଡ କେନ୍‌ଆତେ ଅବୟ୍‌ ରଙ୍‌ ବନାଁୟ୍‌ବରନ୍‌ ଅନ୍ତମ୍‌ ଇଡ୍‌ଲେ ଅମଙ୍‌ବେନ୍‌ ଆପ୍ପାୟ୍‌ତାୟ୍‌, କେନ୍‌ଆତେ କ୍ରିସ୍ଟନ୍‌ ଆମଙ୍‌ ଡ ଅମଙ୍‌ବେନ୍‌ ଆଜାଡ଼ିନ୍‌ ଗାମ୍‌ଲେ ଗିୟ୍‌ତାତେ; ଇନିଆସନ୍‌ଗାମେଣ୍ଡେନ୍‌ ଲୋଙଡନ୍‌ ଡେଲ୍ଲନ୍‌ ଜିର୍ତେ ଆରି ଆଜାଡ଼ିନ୍‌ ଆ ସନାଆର୍‌ ଗିୟ୍‌ତାଏନ୍‌ ।",
+            "hyp": "ଇନିଆସନ୍ ଗାମେଣ୍ଡେନ୍ ଞେନ୍ ଞେନ୍ ଆଡଙ୍ ଅବୟ୍ ରଙ୍ ବନାଞନ୍ ଆ ଆମ୍ୱେଞ୍ଜି ଆ ଇନିଆସନ୍ ଗାମେଣ୍ଡେନ୍ ଆଜାଡ଼ିନ୍ ଇନିଆସନ୍ ଗାମେଣ୍ଡେନ୍ କ୍ରିସ୍ଟନ୍ ଆ ଆରି ଞେନ୍ ଡେଏନ୍ନି ଇନିଆସନ୍ ଗାମେଣ୍ଡେନ୍ ସନାଆରନ୍ ଲୋଙଡ୍ ଲୋଙନ୍ ଆ ଲେ ଆ ଇନିଆସନ୍ ଗାମେଣ୍ଡେନ୍ ଆଜାଡ଼ିନ୍ ସନାଆରନ୍ ଆ ଲେ ନି",
+            "annot": "ଇନିଆସନ୍ ଗାମେଣ୍ଡେନ୍ ଞେନ୍ ଞେନ୍ ଆଡଙ୍ ଅବୟ୍ ରଙ୍ ବନାଞନ୍ ଆ ଆମ୍ୱେଞ୍ଜି ଆ ଇନିଆସନ୍ ଗାମେଣ୍ଡେନ୍ ଆଜାଡ଼ିନ୍ ଇନିଆସନ୍ ଗାମେଣ୍ଡେନ୍ କ୍ରିସ୍ଟନ୍ ଆ ଆରି ଞେନ୍ ଡେଏନ୍ନି ଇନିଆସନ୍ ଗାମେଣ୍ଡେନ୍ ସନାଆରନ୍ ଲୋଙଡ୍ ଲୋଙନ୍ ଆ ଲେ ଆ ଇନିଆସନ୍ ଗାମେଣ୍ଡେନ୍ ଆଜାଡ଼ିନ୍ ସନାଆରନ୍ ଆ ଲେ ନି"
+          }
+        }
+      },
+      "sus": {
+        "n": 105,
+        "chrf_pp": 35.743,
+        "bleu": 5.739,
+        "term_cons": 0.8923,
+        "word_edit_rate": 0.8936,
+        "oov_word_pct": 0.0,
+        "mean_max_ex_jaccard": 0.1726,
+        "support_char4_jaccard": 0.2845,
+        "wall_sec": 8.6468,
+        "prefill_sec": 0.0,
+        "verses_per_sec": 12.14,
+        "aggregate_tok_per_sec": 336.89,
+        "decode_tok_per_sec": 336.89,
+        "total_output_tokens": 2913,
+        "gpu_forward_calls": 0,
+        "mean_forward_passes": 1.0,
+        "tokens_per_pass": 27.743,
+        "macro_accepts_by_type": {},
+        "epistemic": {
+          "blank_verse_pct": 16.19,
+          "total_blanks_emitted": 20,
+          "oov_blank_precision": 0.1,
+          "oov_blank_recall": 0.0645,
+          "oov_blank_f1": 0.0784
+        },
+        "planning_ms": 8646.8,
+        "support_fit_ms": 4625.81,
+        "shunt_infer_ms": 4020.99,
+        "shunt_book_infer_sec": 4.021,
+        "blank_rate": 0.0069,
+        "samples": {
+          "1JN 1:1": {
+            "src": "That which was from the beginning—which we have heard, which we have seen with our eyes, which we have looked at, and our hands have touched—it is about the Word of life.",
+            "ref": "كِسِ مَسٍنيِ، نَشَن نُ نَ كَبِ عَ قْلّ، مُشُ تُلِ نَشَن مّشِ، مُشُ يَ نَشَن تٌشِ، مُشُ بّلّشّ نَشَن مَسُشُشِ، مُشُ بَرَ نَ سٍيدٍ بَ.",
+            "hyp": "عَ تٌ عَ تٌ عَ نَشَ عَ رَ مُشُ بَرَ مّ عَ نَشَن مُشُ بَرَ تٌ يَ وٌن يَ مَ نَشَن نَ عَ يَ عَ وٌن نَشَن وٌن مَ عَ شَ عَ قٍ مُشُ شَ مَسٍنيِ رَ رَ",
+            "annot": "عَ تٌ عَ تٌ عَ نَشَ عَ رَ مُشُ بَرَ مّ عَ نَشَن مُشُ بَرَ تٌ يَ وٌن يَ مَ نَشَن نَ عَ يَ عَ وٌن نَشَن وٌن مَ عَ شَ عَ قٍ مُشُ شَ مَسٍنيِ رَ رَ"
+          },
+          "1JN 1:10": {
+            "src": "If we say that we have not sinned, we make him out to be a liar, and his word is not in us.",
+            "ref": "شَ وٌن عَ قَلَ يُنُبِ يٌ مُ نَ وٌن مَ، وٌن بَرَ عَلَ قِندِ وُلٍ قَلّ رَ، عَ شَ مَسٍنيِ مُ نَ وٌن بْحّ كُي.",
+            "hyp": "شَ مُشُ شَ عَ رَ مُشُ شَ مُ عَ شَ مُشُ بّ عَ شَ عَ شَ عَ شَ عَ مُ عَ مَسٍنيِ رَ عَ مُ عَ رَ",
+            "annot": "شَ مُشُ شَ عَ رَ مُشُ شَ مُ عَ شَ مُشُ بّ عَ شَ عَ شَ عَ شَ عَ مُ عَ مَسٍنيِ رَ عَ مُ عَ رَ"
+          },
+          "1JN 2:8": {
+            "src": "Yet I am writing a new commandment to you, which is true in Christ and in you, because the darkness is passing away, and the true light is already shining.",
+            "ref": "كْنْ عِ مَن نَ مَتٌ ﭑ يَامَرِ نّينّ نَن سّبّقٍ وٌ مَ. نْندِ نَن عَ رَ نَشَن مَكّنّنشِ عِسَ حّرّ كِ كُي عَ نُن وٌ تَن قَن حّرّ كِ كُي، بَرِ مَ دِ مِ نَ حْنقٍ، عَلَ شَ نَءِيَلَنيِ لَشِشّ بَرَ مِنِ قْلْ.",
+            "hyp": "كْنْ ﭑ تَن شَ شَ يَامَرِ نّينّ رَ عَ وٌ نَشَن نَشَن عَ شَ عَ شَ عَ قِندِشِ نَءِيَلَنيِ رَ بَرِ مَ عَ دِ نَن نَن عَ يَنبَمَ دِ مِ قِندِشِ نَءِيَلَنيِ رَ عَ بَرَ نَ",
+            "annot": "كْنْ ﭑ تَن شَ شَ يَامَرِ نّينّ رَ عَ وٌ نَشَن نَشَن عَ شَ عَ شَ عَ قِندِشِ نَءِيَلَنيِ رَ بَرِ مَ عَ دِ نَن نَن عَ يَنبَمَ دِ مِ قِندِشِ نَءِيَلَنيِ رَ عَ بَرَ نَ"
+          }
+        }
+      },
+      "ttc": {
+        "n": 105,
+        "chrf_pp": 33.242,
+        "bleu": 2.73,
+        "term_cons": 0.8744,
+        "word_edit_rate": 0.9664,
+        "oov_word_pct": 0.75,
+        "mean_max_ex_jaccard": 0.1453,
+        "support_char4_jaccard": 0.2739,
+        "wall_sec": 9.577,
+        "prefill_sec": 0.0,
+        "verses_per_sec": 10.96,
+        "aggregate_tok_per_sec": 353.45,
+        "decode_tok_per_sec": 353.45,
+        "total_output_tokens": 3385,
+        "gpu_forward_calls": 0,
+        "mean_forward_passes": 1.0,
+        "tokens_per_pass": 32.238,
+        "macro_accepts_by_type": {},
+        "epistemic": {
+          "blank_verse_pct": 16.19,
+          "total_blanks_emitted": 23,
+          "oov_blank_precision": 0.2609,
+          "oov_blank_recall": 0.1034,
+          "oov_blank_f1": 0.1481
+        },
+        "planning_ms": 9576.97,
+        "support_fit_ms": 5101.31,
+        "shunt_infer_ms": 4475.66,
+        "shunt_book_infer_sec": 4.4757,
+        "blank_rate": 0.0074,
+        "samples": {
+          "1JN 1:1": {
+            "src": "That which was from the beginning—which we have heard, which we have seen with our eyes, which we have looked at, and our hands have touched—it is about the Word of life.",
+            "ref": "Qetza [nqet qtz'ib'a'na etetz] ti'j te aj atqet tuq b'an tb'ay-el, b'ix ti'j te aj owok qcha'o'na, b'ix aj owok qe'e'na tuky'i kykab'il qwitz. Oje tz'ok qena b'ix owok qmako'na tuky'i jq'ab'. A tetz [Jesukrist] aj swal qanq'in.",
+            "hyp": "yaji te aj tmako te aj aj aj aj qetza aj aj aj te qetza aj aj tz'ok te te aj tmako te aj oje te aj tuj b'ix ti'j te aj aj te aj oje ti'j te tyol ti'j te jun-ele'x",
+            "annot": "yaji te aj tmako te aj aj aj aj qetza aj aj aj te qetza aj aj tz'ok te te aj tmako te aj oje te aj tuj b'ix ti'j te aj aj te aj oje ti'j te tyol ti'j te jun-ele'x"
+          },
+          "1JN 1:10": {
+            "src": "If we say that we have not sinned, we make him out to be a liar, and his word is not in us.",
+            "ref": "Qa qetz oxe'l jq'uma' k'onti'l ma'tx qojoyon choj, ntons ikxji qetz nxik jq'uma' iktze'xtzun te Qtata Dios jun la'j, b'ix ikxji k'onti'l nqo'okslan te Tyol.",
+            "hyp": "qa qetza k'onti'l tzan tzan qa te aj tzan choj te tzan tzan te jun tzan tzan tzan kyinjoyon choj b'ix tzan te tyol te aj ma'tx kyinjoyon choj",
+            "annot": "qa qetza k'onti'l tzan tzan qa te aj tzan choj te tzan tzan te jun tzan tzan tzan kyinjoyon choj b'ix tzan te tyol te aj ma'tx kyinjoyon choj"
+          },
+          "1JN 2:8": {
+            "src": "Yet I am writing a new commandment to you, which is true in Christ and in you, because the darkness is passing away, and the true light is already shining.",
+            "ref": "Per ajna'l okajel nq'uma' junky'el etetz iktza' jun tidi' man ak'a'j, b'ix n'ok qen titza' te ntzani n'el b'an'ax tuky'i te [Jesukrist] b'ix ax etuky'i'l etetz. N'ok qen nini tzan tpaj te nya'tx galan ikja'n tky'ik b'ix te tume'l b'an b'an'ax ma'tx tz'aq'ik.",
+            "hyp": "per wetz a'in wetz ntz'ib'a te aj ak'a'j aj te te te te b'an b'an'ax b'ix te te b'ix aj b'an ak'a'j tzan tpaj te qlolj aj te aj aj b'ix chk'atunal b'an b'an'ax tzan tpaj jun chk'atunal b'an b'an'ax",
+            "annot": "per wetz a'in wetz ntz'ib'a te aj ak'a'j aj te te te te b'an b'an'ax b'ix te te b'ix aj b'an ak'a'j tzan tpaj te qlolj aj te aj aj b'ix chk'atunal b'an b'an'ax tzan tpaj jun chk'atunal b'an b'an'ax"
+          }
+        }
+      }
+    }
+  },
+  "models": {
+    "qwen2.5-1.5b": {
+      "model_path": "/home/clear/.cache/huggingface/hub/models--Qwen--Qwen2.5-1.5B-Instruct/snapshots/989aa7980e4cf806f80c7fef2b1adb7bc71aa306",
+      "num_params": 1543714304,
+      "micro_batch_size": 35,
+      "adaptive_decisions": {
+        "spa": {
+          "script_bpe_fertility": 1.565,
+          "chosen_mode": "H2_lite"
+        },
+        "aii": {
+          "script_bpe_fertility": 9.44,
+          "chosen_mode": "H2"
+        },
+        "nlx": {
+          "script_bpe_fertility": 5.021,
+          "chosen_mode": "H2"
+        },
+        "juy": {
+          "script_bpe_fertility": 17.071,
+          "chosen_mode": "H2"
+        },
+        "sus": {
+          "script_bpe_fertility": 4.095,
+          "chosen_mode": "H2"
+        },
+        "ttc": {
+          "script_bpe_fertility": 2.67,
+          "chosen_mode": "H2"
+        }
+      },
+      "arms": {
+        "A_M3a": {
+          "summary": {
+            "n_total": 630,
+            "chrf_pp": 25.27,
+            "bleu": 5.2,
+            "term_cons": 0.743,
+            "word_edit_rate": 1.0477,
+            "oov_word_pct": 0.0,
+            "mean_max_ex_jaccard": 0.3265,
+            "support_char4_jaccard": 0.7158,
+            "wall_sec": 19.72,
+            "prefill_sec": 6.66,
+            "verses_per_sec": 6.94,
+            "aggregate_tok_per_sec": 563.06,
+            "decode_tok_per_sec": 833.64,
+            "mean_forward_passes": 63.51,
+            "tokens_per_pass": 1.54,
+            "macro_accepts_by_type": {
+              "token": 23725,
+              "corpus_ngram": 319,
+              "example_ngram": 1196,
+              "skipgram": 3589,
+              "forced_chain": 5858,
+              "word": 4703
+            },
+            "total_wall_sec_all_langs": 118.303
+          },
+          "per_lang": {
+            "spa": {
+              "n": 105,
+              "chrf_pp": 49.165,
+              "bleu": 24.425,
+              "term_cons": 0.8199,
+              "word_edit_rate": 0.6384,
+              "oov_word_pct": 0.0,
+              "mean_max_ex_jaccard": 0.141,
+              "support_char4_jaccard": 0.1979,
+              "wall_sec": 7.2116,
+              "prefill_sec": 2.5789,
+              "verses_per_sec": 14.56,
+              "aggregate_tok_per_sec": 485.33,
+              "decode_tok_per_sec": 755.49,
+              "total_output_tokens": 3500,
+              "gpu_forward_calls": 200,
+              "mean_forward_passes": 27.53,
+              "tokens_per_pass": 1.211,
+              "macro_accepts_by_type": {
+                "token": 2159,
+                "corpus_ngram": 53,
+                "example_ngram": 360,
+                "skipgram": 88,
+                "forced_chain": 51,
+                "word": 75
+              },
+              "index_build_ms": 1685.67,
+              "samples": {
+                "1JN 1:1": {
+                  "src": "That which was from the beginning—which we have heard, which we have seen with our eyes, which we have looked at, and our hands have touched—it is about the Word of life.",
+                  "ref": "Lo que fue desde el principio, que ha llegado a nuestros oídos, y que hemos visto con nuestros ojos, mirándolo y tocándolo con nuestras manos, acerca de la Palabra de vida.",
+                  "hyp": "Lo que fue desde el principio, lo que hemos oído, lo que hemos visto con nuestros ojos, lo que hemos mirando con atención, lo que hemos tocado con nuestras manos, es sobre el Verbo de la vida."
+                },
+                "1JN 1:10": {
+                  "src": "If we say that we have not sinned, we make him out to be a liar, and his word is not in us.",
+                  "ref": "Si decimos que no tenemos pecado, lo hacemos mentiroso a él y su palabra no está en nosotros.",
+                  "hyp": "Si decimos que no hemos pecado, nos hacemos a nosotros mismos a los ladrones, y su palabra no está en nosotros. A Dios no le importa si comemos, o no comemos. A Dios no le importa si pecar, o no pecar. A Dios no le importa si tenemos un edificio de Dios, o no tenemos un edificio de Dios"
+                },
+                "1JN 2:8": {
+                  "src": "Yet I am writing a new commandment to you, which is true in Christ and in you, because the darkness is passing away, and the true light is already shining.",
+                  "ref": "De nuevo, les doy un nuevo mandamiento, que es verdadero en él y en ustedes; porque la noche está cerca de su final y la luz verdadera está brillando.",
+                  "hyp": "Pero estoy escribiendo un nuevo mandamiento a ustedes, que es verdadero en Cristo y en ustedes, porque la tiniebla está pasando, y la verdadera luz ya está brillando."
+                }
+              }
+            },
+            "aii": {
+              "n": 105,
+              "chrf_pp": 19.351,
+              "bleu": 0.814,
+              "term_cons": 0.6844,
+              "word_edit_rate": 1.1765,
+              "oov_word_pct": 0.0,
+              "mean_max_ex_jaccard": 0.3683,
+              "support_char4_jaccard": 0.7686,
+              "wall_sec": 23.4088,
+              "prefill_sec": 7.0598,
+              "verses_per_sec": 4.49,
+              "aggregate_tok_per_sec": 608.15,
+              "decode_tok_per_sec": 870.76,
+              "total_output_tokens": 14236,
+              "gpu_forward_calls": 328,
+              "mean_forward_passes": 88.3,
+              "tokens_per_pass": 1.536,
+              "macro_accepts_by_type": {
+                "token": 6377,
+                "word": 1179,
+                "forced_chain": 1597,
+                "example_ngram": 7,
+                "corpus_ngram": 10
+              },
+              "index_build_ms": 2417.39,
+              "samples": {
+                "1JN 1:1": {
+                  "src": "That which was from the beginning—which we have heard, which we have seen with our eyes, which we have looked at, and our hands have touched—it is about the Word of life.",
+                  "ref": "ܗ̇ܘ ܕܝܼܗܘܵܐ ܡ̣ܢ ܒܪܵܫܝܼܬ، ܗ̇ܘ ܕܫܡܝܼܥ ܠܲܢ، ܗ̇ܘ ܕܚܙܹܐ ܠܲܢ ܒܥܲܝܢܲܢ̈، ܗ̇ܘ ܕܚܝܼܪܲܢ ܒܝܼܹܗ ܘܕܩܝܼܪܲܢ ܒܝܼܹܗ ܒܐܝܼܕܵܬܲܢ̈، ܐܵܗܵܐ ܝܠܹܗ ܗܹܡܸܙܡܵܢ ܕܚܲܝܹ̈ܐ.",
+                  "hyp": "ܒܝܼܹܗ ܐܝܼܬ ܠܲܢ ܩܲܪܒܲܢܬܵ‌ܐ ܒܗܲܝܡܵܢܘܼܬܵ‌ܐ ܠܐܵܗܵܐ ܫܵܦܵܩܲܬ ܕܟܸܠܝܹܐ ܝܘܲܚ ܩܸܘܝܹܐ ܓܵܘܘܼܗ̇, ܘܒܸܚܕܵܝܵܐ ܝܘܲܚ ܒܗܹܒ݂ܝܼ ܕܫܘܼܒ݂ܚܵܐ"
+                },
+                "1JN 1:10": {
+                  "src": "If we say that we have not sinned, we make him out to be a liar, and his word is not in us.",
+                  "ref": "ܐܸܢ ܐܵܡܪܲܚ ܕܠܹܐ ܝܘܲܚ ܚܸܛܝܹܐ، ܒܸܥܒ݂ܵܕܘܼܗ‌ܝ ܝܘܲܚ ܐܲܝܟ݂ ܕܐܸܢ ܕܲܓܵܠܵܐ ܝܠܹܗ، ܘܗܹܡܸܙܡܵܢܹܗ ܠܹܐ ܝܠܵܗ̇ ܒܝܼܲܢ.",
+                  "hyp": "ܐܘܼܦ ܐܸܢ ܕܐܲܚܬܘܿܢ ܠܹܐ ܝܵܕܥܝܼܬܘܿܢ ܠܹܗ, ܐܝܼܢܵܐ ܐܵܢܵܐ ܟܹܐ ܝܵܕܥܹܢܹܗ, ܐܸܢ ܐܵܡܪܹܢ ܠܹܐ ܝܵܕܥܹܢܹܗ, ܒܸܬ ܗܵܘܹܝܢ ܕܲܓܵܠܵܐ ܐܲܝܟ݂"
+                },
+                "1JN 2:8": {
+                  "src": "Yet I am writing a new commandment to you, which is true in Christ and in you, because the darkness is passing away, and the true light is already shining.",
+                  "ref": "ܡ̣ܢ ܗ̇ܘ ܓܹܒܵܐ ܐܚܹܪܢܵܐ، ܦܘܼܩܕܵܢܵܐ ܚܵܕܬܵ‌ܐ ܒܸܟܬܵܒ݂ܵܐ ܝܘܸܢ ܐܸܠܵܘܟ݂ܘܿܢ، ܗ̇ܘ ܕܫܲܪܝܼܪܵܐ ܝܠܹܗ ܒܝܼܹܗ ܘܒܝܼܵܘܟ݂ܘܿܢ، ܣܵܒܵܒ ܥܒ݂ܝܼܪܹܗ ܚܸܫܟܵܐ، ܘܐܵܕܝܼܵܐ ܒܸܙܪܵܩܵܐ ܝܠܹܗ ܒܲܗܪܵܐ ܫܲܪܝܼܪܵܐ.",
+                  "hyp": "ܘܐܵܕܝܼܵܐ ܐܲܠܵܗܵܐ ܕܠܵܐ"
+                }
+              }
+            },
+            "nlx": {
+              "n": 105,
+              "chrf_pp": 19.907,
+              "bleu": 1.252,
+              "term_cons": 0.7519,
+              "word_edit_rate": 1.0197,
+              "oov_word_pct": 0.0,
+              "mean_max_ex_jaccard": 0.2805,
+              "support_char4_jaccard": 0.4615,
+              "wall_sec": 18.8549,
+              "prefill_sec": 5.4502,
+              "verses_per_sec": 5.57,
+              "aggregate_tok_per_sec": 552.11,
+              "decode_tok_per_sec": 776.59,
+              "total_output_tokens": 10410,
+              "gpu_forward_calls": 370,
+              "mean_forward_passes": 70.37,
+              "tokens_per_pass": 1.409,
+              "macro_accepts_by_type": {
+                "token": 4878,
+                "forced_chain": 451,
+                "word": 1459,
+                "skipgram": 462,
+                "example_ngram": 29,
+                "corpus_ngram": 8
+              },
+              "index_build_ms": 1467.3,
+              "samples": {
+                "1JN 1:1": {
+                  "src": "That which was from the beginning—which we have heard, which we have seen with our eyes, which we have looked at, and our hands have touched—it is about the Word of life.",
+                  "ref": "ता जीवणान वचनान बाराम जो केलीन सुरवातीम रेन एतो। जाह आमु होमल्या, एने आमु ताह आमरा डोला केरीन देख्या; एने आथा केरीन सापलेल।",
+                  "hyp": "ताहसे जो आमु दिखेल होमलीन, जो आमु देख्या एने"
+                },
+                "1JN 1:10": {
+                  "src": "If we say that we have not sinned, we make him out to be a liar, and his word is not in us.",
+                  "ref": "एने केदी आपु केहु आमु पाप नाह केऱ्या, ते आपु बोगवानाह जुठो ठेरावतेह, एने तान वचन आपु माय नाह सोतो।",
+                  "hyp": "ज्यो नाह सोतो, ते"
+                },
+                "1JN 2:8": {
+                  "src": "Yet I am writing a new commandment to you, which is true in Christ and in you, because the darkness is passing away, and the true light is already shining.",
+                  "ref": "तीबी मी तुमूह नोवालो उकुम लेखथु, एने जो मसी माय एने तुमरी माय खेरलो ठेराथे; काहाकाय आदारलो खेतेम ईती जाथे एने खेरायीन उजालो एवी चोमेकणे बाजरिनोह।",
+                  "hyp": "एने एक नोवाला माणहाह तुमूह लेखीन, जो जो बोगवानान खेरलो एतो एतो, काहाकाय तान नाय नाय गेत जो"
+                }
+              }
+            },
+            "juy": {
+              "n": 105,
+              "chrf_pp": 15.74,
+              "bleu": 0.244,
+              "term_cons": 0.7102,
+              "word_edit_rate": 0.9607,
+              "oov_word_pct": 0.0,
+              "mean_max_ex_jaccard": 0.2627,
+              "support_char4_jaccard": 0.9216,
+              "wall_sec": 38.7275,
+              "prefill_sec": 15.5125,
+              "verses_per_sec": 2.71,
+              "aggregate_tok_per_sec": 376.61,
+              "decode_tok_per_sec": 628.26,
+              "total_output_tokens": 14585,
+              "gpu_forward_calls": 295,
+              "mean_forward_passes": 78.86,
+              "tokens_per_pass": 1.761,
+              "macro_accepts_by_type": {
+                "word": 734,
+                "token": 4446,
+                "forced_chain": 2668,
+                "corpus_ngram": 199,
+                "example_ngram": 50,
+                "skipgram": 80
+              },
+              "index_build_ms": 2408.97,
+              "samples": {
+                "1JN 1:1": {
+                  "src": "That which was from the beginning—which we have heard, which we have seen with our eyes, which we have looked at, and our hands have touched—it is about the Word of life.",
+                  "ref": "ଆମ୍ମୁଙ୍‌ ଆନା ଡକୋଲନ୍‌, ତି ଅନମେଙନ୍‌ ଆ ବର୍ନେ ଇନ୍‌ଲେନ୍‌ ଏବର୍ତନାୟ୍‌; ଆ ବର୍ନେନ୍‌ ଇନ୍‌ଲେନ୍‌ ଏଅମ୍‌ଡଙ୍‌ଲାୟ୍‌, ଆନିନ୍‌ଆଡଙ୍‌ ଏଗିୟ୍‌ଲାୟ୍‌, ଆନିନ୍‌ଆଡଙ୍‌ ମନଙ୍‌ ଏସେକ୍କୁଲାୟ୍‌ କି ଅସିଲେନ୍‌ ବାତ୍ତେ ଏସୁଙେଲାୟ୍‌ ।",
+                  "hyp": "ପରାନ୍‌ସାତ୍ତିନ୍‌ ପରାନ୍‌ସାତ୍ତିନ୍‌ ଆମ୍ମୁଙ୍‌ ଅଙ୍ଗାତେ ଆମ୍ମୁଙ୍‌ ଅଙ୍ଗାତେ ଆମ୍ମୁଙ୍‌"
+                },
+                "1JN 1:10": {
+                  "src": "If we say that we have not sinned, we make him out to be a liar, and his word is not in us.",
+                  "ref": "ଇନ୍‌ଲେଞ୍ଜି ଅମଙ୍‌ଲେନ୍‌ ଇର୍ସେ ତଡ୍‌, ଗାମ୍‌ଲେ ବର୍ରନ୍‌ବୋ ଡେନ୍‌, ଏତ୍ତେଲ୍‌ଡେନ୍‌ ଇନ୍‌ଲେଞ୍ଜି ଇସ୍ୱରନ୍‌ଆଡଙ୍‌ ପାତ୍ୟାମର୍‌ ଗାମ୍‌ଲେ ଅବ୍‌ଡୋସାତବୋ, ଆରି ଆ ବର୍ନେନ୍‌ ଅମଙ୍‌ବାଲେନ୍‌ ଅବୟ୍‌ ତଡ୍‌ ।",
+                  "hyp": "ଆମ୍ୱେଞ୍ଜି ଆନିନ୍‌ଆଡଙ୍‌ ଏଜନାଏ, ଆମ୍ୱେଞ୍ଜି ଆନିନ୍‌ଆଡଙ୍‌ ଏଜନାଏ, ଆମ୍ୱେଞ୍ଜି ଆନିନ୍‌ଆଡଙ୍‌ ଏ"
+                },
+                "1JN 2:8": {
+                  "src": "Yet I am writing a new commandment to you, which is true in Christ and in you, because the darkness is passing away, and the true light is already shining.",
+                  "ref": "ବନ୍‌ଡ କେନ୍‌ଆତେ ଅବୟ୍‌ ରଙ୍‌ ବନାଁୟ୍‌ବରନ୍‌ ଅନ୍ତମ୍‌ ଇଡ୍‌ଲେ ଅମଙ୍‌ବେନ୍‌ ଆପ୍ପାୟ୍‌ତାୟ୍‌, କେନ୍‌ଆତେ କ୍ରିସ୍ଟନ୍‌ ଆମଙ୍‌ ଡ ଅମଙ୍‌ବେନ୍‌ ଆଜାଡ଼ିନ୍‌ ଗାମ୍‌ଲେ ଗିୟ୍‌ତାତେ; ଇନିଆସନ୍‌ଗାମେଣ୍ଡେନ୍‌ ଲୋଙଡନ୍‌ ଡେଲ୍ଲନ୍‌ ଜିର୍ତେ ଆରି ଆଜାଡ଼ିନ୍‌ ଆ ସନାଆର୍‌ ଗିୟ୍‌ତାଏନ୍‌ ।",
+                  "hyp": "ବନ୍‌ଡ ଞେନ୍‌ ଅନ୍ତମ୍‌ ରଙ୍‌ ଡରମ୍ମଗଡନ୍‌ ଡ ଆଜାଡ଼ି ମନଡ଼ିରନ୍‌ ବାତ୍ତେ ଗଡ଼େଲବେନ୍‌, ତିଆତେ ଆ"
+                }
+              }
+            },
+            "sus": {
+              "n": 105,
+              "chrf_pp": 23.25,
+              "bleu": 2.409,
+              "term_cons": 0.7407,
+              "word_edit_rate": 1.2076,
+              "oov_word_pct": 0.0,
+              "mean_max_ex_jaccard": 0.4556,
+              "support_char4_jaccard": 1.0,
+              "wall_sec": 17.3377,
+              "prefill_sec": 5.2772,
+              "verses_per_sec": 6.06,
+              "aggregate_tok_per_sec": 595.58,
+              "decode_tok_per_sec": 856.19,
+              "total_output_tokens": 10326,
+              "gpu_forward_calls": 313,
+              "mean_forward_passes": 61.29,
+              "tokens_per_pass": 1.605,
+              "macro_accepts_by_type": {
+                "token": 3212,
+                "word": 798,
+                "skipgram": 1543,
+                "forced_chain": 653,
+                "example_ngram": 110,
+                "corpus_ngram": 16
+              },
+              "index_build_ms": 1550.47,
+              "samples": {
+                "1JN 1:1": {
+                  "src": "That which was from the beginning—which we have heard, which we have seen with our eyes, which we have looked at, and our hands have touched—it is about the Word of life.",
+                  "ref": "كِسِ مَسٍنيِ، نَشَن نُ نَ كَبِ عَ قْلّ، مُشُ تُلِ نَشَن مّشِ، مُشُ يَ نَشَن تٌشِ، مُشُ بّلّشّ نَشَن مَسُشُشِ، مُشُ بَرَ نَ سٍيدٍ بَ.",
+                  "hyp": "مُشُ مُ نْمَ دُندُدٍ قٍ مَ مُشُ بَرَ نَشَن تٌ، مُشُ بَرَ نَشَن مّ.»"
+                },
+                "1JN 1:10": {
+                  "src": "If we say that we have not sinned, we make him out to be a liar, and his word is not in us.",
+                  "ref": "شَ وٌن عَ قَلَ يُنُبِ يٌ مُ نَ وٌن مَ، وٌن بَرَ عَلَ قِندِ وُلٍ قَلّ رَ، عَ شَ مَسٍنيِ مُ نَ وٌن بْحّ كُي.",
+                  "hyp": "وٌن نَن نَ شَ نَ، وٌن نَ"
+                },
+                "1JN 2:8": {
+                  "src": "Yet I am writing a new commandment to you, which is true in Christ and in you, because the darkness is passing away, and the true light is already shining.",
+                  "ref": "كْنْ عِ مَن نَ مَتٌ ﭑ يَامَرِ نّينّ نَن سّبّقٍ وٌ مَ. نْندِ نَن عَ رَ نَشَن مَكّنّنشِ عِسَ حّرّ كِ كُي عَ نُن وٌ تَن قَن حّرّ كِ كُي، بَرِ مَ دِ مِ نَ حْنقٍ، عَلَ شَ نَءِيَلَنيِ لَشِشّ بَرَ مِنِ قْلْ.",
+                  "hyp": "كْنْ شَ وٌ لَهَلّ قٌرِ مَسَرَ عَ نّينّ رَ. وٌ لُمَ نّ عَلْ وٌ بَرَ قِندِ مِشِ نّينّ رَ عَلَ نَشَن دَاشِ عَ شَ حّرّ عَ شَ تِنشِنيِ نُن سّنِيّنيِ يَتِ كُي. نَ كُي، عِ مَحْشُن كِ قَنيِ شَ نَءِيَلَنيِ نَشَن نَ"
+                }
+              }
+            },
+            "ttc": {
+              "n": 105,
+              "chrf_pp": 24.197,
+              "bleu": 2.082,
+              "term_cons": 0.7507,
+              "word_edit_rate": 1.2835,
+              "oov_word_pct": 0.0,
+              "mean_max_ex_jaccard": 0.4511,
+              "support_char4_jaccard": 0.9455,
+              "wall_sec": 12.7627,
+              "prefill_sec": 4.0534,
+              "verses_per_sec": 8.23,
+              "aggregate_tok_per_sec": 760.57,
+              "decode_tok_per_sec": 1114.55,
+              "total_output_tokens": 9707,
+              "gpu_forward_calls": 277,
+              "mean_forward_passes": 54.68,
+              "tokens_per_pass": 1.691,
+              "macro_accepts_by_type": {
+                "token": 2653,
+                "word": 458,
+                "example_ngram": 640,
+                "skipgram": 1416,
+                "forced_chain": 438,
+                "corpus_ngram": 33
+              },
+              "index_build_ms": 1638.12,
+              "samples": {
+                "1JN 1:1": {
+                  "src": "That which was from the beginning—which we have heard, which we have seen with our eyes, which we have looked at, and our hands have touched—it is about the Word of life.",
+                  "ref": "Qetza [nqet qtz'ib'a'na etetz] ti'j te aj atqet tuq b'an tb'ay-el, b'ix ti'j te aj owok qcha'o'na, b'ix aj owok qe'e'na tuky'i kykab'il qwitz. Oje tz'ok qena b'ix owok qmako'na tuky'i jq'ab'. A tetz [Jesukrist] aj swal qanq'in.",
+                  "hyp": "Tz'okxwit' at qen, qen qyol"
+                },
+                "1JN 1:10": {
+                  "src": "If we say that we have not sinned, we make him out to be a liar, and his word is not in us.",
+                  "ref": "Qa qetz oxe'l jq'uma' k'onti'l ma'tx qojoyon choj, ntons ikxji qetz nxik jq'uma' iktze'xtzun te Qtata Dios jun la'j, b'ix ikxji k'onti'l nqo'okslan te Tyol.",
+                  "hyp": "Etetz k'onti'l wotzqi' tetz b'ix nkyin'okslan tyol, b'ix qa ma xik qwa'a' k'onti'l wotzqi' nqo'aq'unan tzan tel etin tuq etetz ikxji. Etetz k'onti'l wotzqi' tetz b'ix nkyin'okslan tyol, b'ix qa ma xik qwa'a' k'onti'l wotzqi' nqo'aq'unan tzan tel etin tuq etetz ikxji. Etetz k'onti'l wotzqi' tetz b'ix nkyin'okslan"
+                },
+                "1JN 2:8": {
+                  "src": "Yet I am writing a new commandment to you, which is true in Christ and in you, because the darkness is passing away, and the true light is already shining.",
+                  "ref": "Per ajna'l okajel nq'uma' junky'el etetz iktza' jun tidi' man ak'a'j, b'ix n'ok qen titza' te ntzani n'el b'an'ax tuky'i te [Jesukrist] b'ix ax etuky'i'l etetz. N'ok qen nini tzan tpaj te nya'tx galan ikja'n tky'ik b'ix te tume'l b'an b'an'ax ma'tx tz'aq'ik.",
+                  "hyp": "Qa wetz a'in iktza'x te toqil awalj ub b'an b'an'ax, b'ix a te Ntat a tetz iktza'x te aj k'ulul kwent te awalj, b'ix a tgan tzan txik eteq'i' te tume'l te etanq'in ak'a'j iktza'x okxkaj tsi'na' te Qtata Dios tzan etok iktza'x te aj k'onti'l nkaj tsi'na' te Qtata Dios tzan etok iktza'x te aj k'onti'l nkaj tsi'na' te Qtata Dios tzan etok iktza"
+                }
+              }
+            }
+          }
+        },
+        "H3_adaptive": {
+          "summary": {
+            "n_total": 630,
+            "chrf_pp": 30.25,
+            "bleu": 5.32,
+            "term_cons": 0.8309,
+            "word_edit_rate": 1.1372,
+            "oov_word_pct": 0.0,
+            "mean_max_ex_jaccard": 0.2936,
+            "support_char4_jaccard": 0.5369,
+            "wall_sec": 20.54,
+            "prefill_sec": 7.3,
+            "verses_per_sec": 6.0,
+            "aggregate_tok_per_sec": 573.96,
+            "decode_tok_per_sec": 855.82,
+            "mean_forward_passes": 61.5,
+            "tokens_per_pass": 1.72,
+            "mean_pruned_vocab_words": 278.25,
+            "macro_accepts_by_type": {
+              "token": 19866,
+              "corpus_ngram": 107,
+              "example_ngram": 983,
+              "skipgram": 1204,
+              "forced_chain": 8109,
+              "shunt_pick": 1675,
+              "shunt_term_lock": 3570,
+              "word": 2614
+            },
+            "total_wall_sec_all_langs": 123.229
+          },
+          "per_lang": {
+            "spa": {
+              "n": 105,
+              "chrf_pp": 48.491,
+              "bleu": 22.828,
+              "term_cons": 0.8388,
+              "word_edit_rate": 0.8089,
+              "oov_word_pct": 0.0,
+              "mean_max_ex_jaccard": 0.1595,
+              "support_char4_jaccard": 0.2018,
+              "wall_sec": 10.05,
+              "prefill_sec": 2.7568,
+              "verses_per_sec": 10.45,
+              "aggregate_tok_per_sec": 392.24,
+              "decode_tok_per_sec": 540.5,
+              "total_output_tokens": 3942,
+              "gpu_forward_calls": 288,
+              "mean_forward_passes": 29.24,
+              "tokens_per_pass": 1.284,
+              "macro_accepts_by_type": {
+                "token": 2135,
+                "corpus_ngram": 49,
+                "example_ngram": 378,
+                "skipgram": 75,
+                "forced_chain": 117,
+                "shunt_pick": 65,
+                "shunt_term_lock": 137,
+                "word": 9
+              },
+              "index_build_ms": 4604.19,
+              "mean_pruned_vocab_words": 311.8,
+              "adaptive_chosen_mode": "H2_lite",
+              "script_bpe_fertility": 1.565,
+              "samples": {
+                "1JN 1:1": {
+                  "src": "That which was from the beginning—which we have heard, which we have seen with our eyes, which we have looked at, and our hands have touched—it is about the Word of life.",
+                  "ref": "Lo que fue desde el principio, que ha llegado a nuestros oídos, y que hemos visto con nuestros ojos, mirándolo y tocándolo con nuestras manos, acerca de la Palabra de vida.",
+                  "hyp": "Lo que fue desde el principio, lo que hemos oído, lo que hemos visto con nuestros ojos, lo que hemos mirando con atención, y lo que hemos tocando con nuestras manos, es sobre el Palabra de la vida."
+                },
+                "1JN 1:10": {
+                  "src": "If we say that we have not sinned, we make him out to be a liar, and his word is not in us.",
+                  "ref": "Si decimos que no tenemos pecado, lo hacemos mentiroso a él y su palabra no está en nosotros.",
+                  "hyp": "Si dijeron que no han pecado, lo que dice su palabra no está en nosotros. A Dios no le importa si comemos, o no comemos. Pero la aprobación de Dios no se basa en la comida que tomamos: si no la tomamos, no estamos peor por eso; y si lo tomamos, no somos mejores. A Dios no los importa si comemos, o no comemos. A Dios no le"
+                },
+                "1JN 2:8": {
+                  "src": "Yet I am writing a new commandment to you, which is true in Christ and in you, because the darkness is passing away, and the true light is already shining.",
+                  "ref": "De nuevo, les doy un nuevo mandamiento, que es verdadero en él y en ustedes; porque la noche está cerca de su final y la luz verdadera está brillando.",
+                  "hyp": "Pero estoy escribo un nuevo mandamiento a ustedes, que es verdadero en Cristo y en ustedes, porque la oscuridad está pasaba, y la verdadera luz ya está brillante."
+                }
+              }
+            },
+            "aii": {
+              "n": 105,
+              "chrf_pp": 30.137,
+              "bleu": 2.23,
+              "term_cons": 0.8673,
+              "word_edit_rate": 1.1632,
+              "oov_word_pct": 0.0,
+              "mean_max_ex_jaccard": 0.293,
+              "support_char4_jaccard": 0.6167,
+              "wall_sec": 25.1681,
+              "prefill_sec": 7.9765,
+              "verses_per_sec": 4.17,
+              "aggregate_tok_per_sec": 606.88,
+              "decode_tok_per_sec": 888.45,
+              "total_output_tokens": 15274,
+              "gpu_forward_calls": 292,
+              "mean_forward_passes": 82.79,
+              "tokens_per_pass": 1.757,
+              "macro_accepts_by_type": {
+                "token": 5284,
+                "forced_chain": 2513,
+                "word": 775,
+                "shunt_term_lock": 3,
+                "example_ngram": 5,
+                "corpus_ngram": 1,
+                "shunt_pick": 10
+              },
+              "index_build_ms": 9178.72,
+              "mean_pruned_vocab_words": 274.6,
+              "adaptive_chosen_mode": "H2",
+              "script_bpe_fertility": 9.44,
+              "samples": {
+                "1JN 1:1": {
+                  "src": "That which was from the beginning—which we have heard, which we have seen with our eyes, which we have looked at, and our hands have touched—it is about the Word of life.",
+                  "ref": "ܗ̇ܘ ܕܝܼܗܘܵܐ ܡ̣ܢ ܒܪܵܫܝܼܬ، ܗ̇ܘ ܕܫܡܝܼܥ ܠܲܢ، ܗ̇ܘ ܕܚܙܹܐ ܠܲܢ ܒܥܲܝܢܲܢ̈، ܗ̇ܘ ܕܚܝܼܪܲܢ ܒܝܼܹܗ ܘܕܩܝܼܪܲܢ ܒܝܼܹܗ ܒܐܝܼܕܵܬܲܢ̈، ܐܵܗܵܐ ܝܠܹܗ ܗܹܡܸܙܡܵܢ ܕܚܲܝܹ̈ܐ.",
+                  "hyp": "ܒܝܼܹܗ ܐܝܼܬ ܠܲܢ ܫܘܼܪܵܝܵܐ ܐܝܼܬ ܡ̣ܢ ܘܕܩܝܼܪܹܗ ܝܠܵܗ̇ ܗܹܡܸܙܡܵܢ ܕܚܲܝܹ̈ܐ ܕܟܸܠܝܹܐ ܚܲܝܹ̈ܐ ܕܠܲܝܬ ܠܗܘܿܢ ܦܣܵܣܵܐ ܠܹܐܟ݂ܵܠܵܐ ܡ̣ܢ ܡܸܢܕܝܼ"
+                },
+                "1JN 1:10": {
+                  "src": "If we say that we have not sinned, we make him out to be a liar, and his word is not in us.",
+                  "ref": "ܐܸܢ ܐܵܡܪܲܚ ܕܠܹܐ ܝܘܲܚ ܚܸܛܝܹܐ، ܒܸܥܒ݂ܵܕܘܼܗ‌ܝ ܝܘܲܚ ܐܲܝܟ݂ ܕܐܸܢ ܕܲܓܵܠܵܐ ܝܠܹܗ، ܘܗܹܡܸܙܡܵܢܹܗ ܠܹܐ ܝܠܵܗ̇ ܒܝܼܲܢ.",
+                  "hyp": "ܐܸܢ ܐܲܚܢܲܢ ܠܹܐ ܝܵܕܥܹܢܹܗ ܝܠܹܗ ܠܲܢ ܗܹܡܸܙܡܵܢ ܘܗܹܡܸܙܡܵܢܹܗ ܐܸܠܲܢ ܐܸܢ ܐܲܚܢܲܢ ܠܹܐ ܝܵܕܥܹܢܹܗ ܝܠܹܗ ܠܲܢ ܗܹܡܸܙܡܵܢ ܘܗܹܡܸܙܡܵܢܹܗ ܐܸܠܲܢ"
+                },
+                "1JN 2:8": {
+                  "src": "Yet I am writing a new commandment to you, which is true in Christ and in you, because the darkness is passing away, and the true light is already shining.",
+                  "ref": "ܡ̣ܢ ܗ̇ܘ ܓܹܒܵܐ ܐܚܹܪܢܵܐ، ܦܘܼܩܕܵܢܵܐ ܚܵܕܬܵ‌ܐ ܒܸܟܬܵܒ݂ܵܐ ܝܘܸܢ ܐܸܠܵܘܟ݂ܘܿܢ، ܗ̇ܘ ܕܫܲܪܝܼܪܵܐ ܝܠܹܗ ܒܝܼܹܗ ܘܒܝܼܵܘܟ݂ܘܿܢ، ܣܵܒܵܒ ܥܒ݂ܝܼܪܹܗ ܚܸܫܟܵܐ، ܘܐܵܕܝܼܵܐ ܒܸܙܪܵܩܵܐ ܝܠܹܗ ܒܲܗܪܵܐ ܫܲܪܝܼܪܵܐ.",
+                  "hyp": "ܐܝܼܢܵܐ ܐܵܢܵܐ ܝܘܸܢ ܒܲܗܪܵܐ ܦܘܼܩܕܵܢܵܐ ܝܠܹܗ ܣܵܒܵܒ ܡܫܝܼܚܵܐ ܚܸܫܟܵܐ ܗܸܫ ܫܲܪܝܼܪܵܐ ܕܐܵܗܵܐ ܡܲܒܪܸ̈ܩܵܢܹܐ ܟܠܹܐ ܠܗܘܿܢ ܒܕܸܦܢܵܝܗ‌ܝ. ܕܐܵܗܵܐ"
+                }
+              }
+            },
+            "nlx": {
+              "n": 105,
+              "chrf_pp": 28.831,
+              "bleu": 2.496,
+              "term_cons": 0.8302,
+              "word_edit_rate": 0.9819,
+              "oov_word_pct": 0.0,
+              "mean_max_ex_jaccard": 0.2566,
+              "support_char4_jaccard": 0.6609,
+              "wall_sec": 18.8343,
+              "prefill_sec": 6.0226,
+              "verses_per_sec": 5.57,
+              "aggregate_tok_per_sec": 591.95,
+              "decode_tok_per_sec": 870.22,
+              "total_output_tokens": 11149,
+              "gpu_forward_calls": 321,
+              "mean_forward_passes": 66.52,
+              "tokens_per_pass": 1.596,
+              "macro_accepts_by_type": {
+                "token": 4243,
+                "word": 999,
+                "forced_chain": 922,
+                "shunt_term_lock": 602,
+                "skipgram": 31,
+                "shunt_pick": 84,
+                "example_ngram": 1
+              },
+              "index_build_ms": 7137.67,
+              "mean_pruned_vocab_words": 276.5,
+              "adaptive_chosen_mode": "H2",
+              "script_bpe_fertility": 5.021,
+              "samples": {
+                "1JN 1:1": {
+                  "src": "That which was from the beginning—which we have heard, which we have seen with our eyes, which we have looked at, and our hands have touched—it is about the Word of life.",
+                  "ref": "ता जीवणान वचनान बाराम जो केलीन सुरवातीम रेन एतो। जाह आमु होमल्या, एने आमु ताह आमरा डोला केरीन देख्या; एने आथा केरीन सापलेल।",
+                  "hyp": "जो वचन होमलीन माहु हे ताह जेलेमक्यो जीवाय जुड़ेह। एने ता पोर डेंडान उकुम नाह रेत, पुण तो मोतीह पार केरीन जीवणाम रिग जायेल हे।"
+                },
+                "1JN 1:10": {
+                  "src": "If we say that we have not sinned, we make him out to be a liar, and his word is not in us.",
+                  "ref": "एने केदी आपु केहु आमु पाप नाह केऱ्या, ते आपु बोगवानाह जुठो ठेरावतेह, एने तान वचन आपु माय नाह सोतो।",
+                  "hyp": "ज्यो केदी आमु केतेह काय नाह हे एने तान वचन माय किरेल, ताह वचन नाह आमु तान वचन माय किरेल।"
+                },
+                "1JN 2:8": {
+                  "src": "Yet I am writing a new commandment to you, which is true in Christ and in you, because the darkness is passing away, and the true light is already shining.",
+                  "ref": "तीबी मी तुमूह नोवालो उकुम लेखथु, एने जो मसी माय एने तुमरी माय खेरलो ठेराथे; काहाकाय आदारलो खेतेम ईती जाथे एने खेरायीन उजालो एवी चोमेकणे बाजरिनोह।",
+                  "hyp": "तीबी मी हे एने एक नोवालो उकुम काहाकाय खेरलो मसी माय खीरलो जो उजालो, काहाकाय तान गेत जो"
+                }
+              }
+            },
+            "juy": {
+              "n": 105,
+              "chrf_pp": 14.711,
+              "bleu": 0.323,
+              "term_cons": 0.8365,
+              "word_edit_rate": 0.9441,
+              "oov_word_pct": 0.0,
+              "mean_max_ex_jaccard": 0.2415,
+              "support_char4_jaccard": 0.2867,
+              "wall_sec": 35.9367,
+              "prefill_sec": 16.7966,
+              "verses_per_sec": 2.92,
+              "aggregate_tok_per_sec": 368.62,
+              "decode_tok_per_sec": 692.11,
+              "total_output_tokens": 13247,
+              "gpu_forward_calls": 241,
+              "mean_forward_passes": 59.55,
+              "tokens_per_pass": 2.119,
+              "macro_accepts_by_type": {
+                "shunt_term_lock": 901,
+                "word": 85,
+                "token": 2338,
+                "forced_chain": 2802,
+                "shunt_pick": 23,
+                "corpus_ngram": 1
+              },
+              "index_build_ms": 13308.71,
+              "mean_pruned_vocab_words": 252.7,
+              "adaptive_chosen_mode": "H2",
+              "script_bpe_fertility": 17.071,
+              "samples": {
+                "1JN 1:1": {
+                  "src": "That which was from the beginning—which we have heard, which we have seen with our eyes, which we have looked at, and our hands have touched—it is about the Word of life.",
+                  "ref": "ଆମ୍ମୁଙ୍‌ ଆନା ଡକୋଲନ୍‌, ତି ଅନମେଙନ୍‌ ଆ ବର୍ନେ ଇନ୍‌ଲେନ୍‌ ଏବର୍ତନାୟ୍‌; ଆ ବର୍ନେନ୍‌ ଇନ୍‌ଲେନ୍‌ ଏଅମ୍‌ଡଙ୍‌ଲାୟ୍‌, ଆନିନ୍‌ଆଡଙ୍‌ ଏଗିୟ୍‌ଲାୟ୍‌, ଆନିନ୍‌ଆଡଙ୍‌ ମନଙ୍‌ ଏସେକ୍କୁଲାୟ୍‌ କି ଅସିଲେନ୍‌ ବାତ୍ତେ ଏସୁଙେଲାୟ୍‌ ।",
+                  "hyp": "ଆରି ଆ ତି ବର୍ନେ ଆମ୍ମୁଙ୍‌ ଅଙ୍ଗାତେ ଆଜନା, ତିଆତେ ଏବର୍ତନାୟ୍‌, ଆରି ଆ ତି ବର୍ନେ ଅଙ୍ଗାତେ ଆ"
+                },
+                "1JN 1:10": {
+                  "src": "If we say that we have not sinned, we make him out to be a liar, and his word is not in us.",
+                  "ref": "ଇନ୍‌ଲେଞ୍ଜି ଅମଙ୍‌ଲେନ୍‌ ଇର୍ସେ ତଡ୍‌, ଗାମ୍‌ଲେ ବର୍ରନ୍‌ବୋ ଡେନ୍‌, ଏତ୍ତେଲ୍‌ଡେନ୍‌ ଇନ୍‌ଲେଞ୍ଜି ଇସ୍ୱରନ୍‌ଆଡଙ୍‌ ପାତ୍ୟାମର୍‌ ଗାମ୍‌ଲେ ଅବ୍‌ଡୋସାତବୋ, ଆରି ଆ ବର୍ନେନ୍‌ ଅମଙ୍‌ବାଲେନ୍‌ ଅବୟ୍‌ ତଡ୍‌ ।",
+                  "hyp": "ଆମ୍ୱେଞ୍ଜି ଆନିନ୍‌ଆଡଙ୍‌ ଅନ୍ତମ୍‌ ବର୍ନେ"
+                },
+                "1JN 2:8": {
+                  "src": "Yet I am writing a new commandment to you, which is true in Christ and in you, because the darkness is passing away, and the true light is already shining.",
+                  "ref": "ବନ୍‌ଡ କେନ୍‌ଆତେ ଅବୟ୍‌ ରଙ୍‌ ବନାଁୟ୍‌ବରନ୍‌ ଅନ୍ତମ୍‌ ଇଡ୍‌ଲେ ଅମଙ୍‌ବେନ୍‌ ଆପ୍ପାୟ୍‌ତାୟ୍‌, କେନ୍‌ଆତେ କ୍ରିସ୍ଟନ୍‌ ଆମଙ୍‌ ଡ ଅମଙ୍‌ବେନ୍‌ ଆଜାଡ଼ିନ୍‌ ଗାମ୍‌ଲେ ଗିୟ୍‌ତାତେ; ଇନିଆସନ୍‌ଗାମେଣ୍ଡେନ୍‌ ଲୋଙଡନ୍‌ ଡେଲ୍ଲନ୍‌ ଜିର୍ତେ ଆରି ଆଜାଡ଼ିନ୍‌ ଆ ସନାଆର୍‌ ଗିୟ୍‌ତାଏନ୍‌ ।",
+                  "hyp": "ଆମ୍ୱେଞ୍ଜି ଆରି ଡେଏନ୍ନି ଅନ୍ତମ୍‌ ରଙ୍‌ ଡରମ୍ମଗଡନ୍‌ ଡ ଆଜାଡ଼ି ମନଡ଼ିରନ୍‌ ବାତ୍ତେ"
+                }
+              }
+            },
+            "sus": {
+              "n": 105,
+              "chrf_pp": 31.867,
+              "bleu": 1.884,
+              "term_cons": 0.8279,
+              "word_edit_rate": 1.4444,
+              "oov_word_pct": 0.0,
+              "mean_max_ex_jaccard": 0.3666,
+              "support_char4_jaccard": 0.5102,
+              "wall_sec": 18.7875,
+              "prefill_sec": 5.7814,
+              "verses_per_sec": 5.59,
+              "aggregate_tok_per_sec": 736.07,
+              "decode_tok_per_sec": 1063.27,
+              "total_output_tokens": 13829,
+              "gpu_forward_calls": 300,
+              "mean_forward_passes": 73.0,
+              "tokens_per_pass": 1.804,
+              "macro_accepts_by_type": {
+                "shunt_term_lock": 1562,
+                "shunt_pick": 740,
+                "token": 3173,
+                "word": 525,
+                "forced_chain": 1230,
+                "skipgram": 288,
+                "example_ngram": 23,
+                "corpus_ngram": 21
+              },
+              "index_build_ms": 5692.65,
+              "mean_pruned_vocab_words": 237.4,
+              "adaptive_chosen_mode": "H2",
+              "script_bpe_fertility": 4.095,
+              "samples": {
+                "1JN 1:1": {
+                  "src": "That which was from the beginning—which we have heard, which we have seen with our eyes, which we have looked at, and our hands have touched—it is about the Word of life.",
+                  "ref": "كِسِ مَسٍنيِ، نَشَن نُ نَ كَبِ عَ قْلّ، مُشُ تُلِ نَشَن مّشِ، مُشُ يَ نَشَن تٌشِ، مُشُ بّلّشّ نَشَن مَسُشُشِ، مُشُ بَرَ نَ سٍيدٍ بَ.",
+                  "hyp": "وٌن نَشَن عَ تٌ نَشَ رَ مُشُ بَرَ مّ نَشَن يَ وٌن مَ نَ شَ قٍ مَسٍنيِ. وٌن نَشَن عَ تٌ نَشَ رَ مُشُ بَرَ مّ نَشَن يَ وٌن مَ نَ شَ قٍ مَسٍنيِ. وٌن نَشَن عَ تٌ نَشَ رَ مُشُ بَرَ مّ نَشَن يَ وٌن مَ"
+                },
+                "1JN 1:10": {
+                  "src": "If we say that we have not sinned, we make him out to be a liar, and his word is not in us.",
+                  "ref": "شَ وٌن عَ قَلَ يُنُبِ يٌ مُ نَ وٌن مَ، وٌن بَرَ عَلَ قِندِ وُلٍ قَلّ رَ، عَ شَ مَسٍنيِ مُ نَ وٌن بْحّ كُي.",
+                  "hyp": "وٌن شَ مُشُ عَ رَ مُ بّ مَسٍنيِ، شَ مُشُ عَ رَ مُ بّ مَسٍنيِ، عَ بِرِن كٌلٌن، وٌن بَنشِ فبّتّ سْتْمَ نّ عَرِيَننَ، وٌن لُمَ دّننَشّ عَبَدَن. عَلَ نَن نَ بَنشِ يَءِلَنشِ وٌن بّ، عَدَ مَدِ مُ نَشَن"
+                },
+                "1JN 2:8": {
+                  "src": "Yet I am writing a new commandment to you, which is true in Christ and in you, because the darkness is passing away, and the true light is already shining.",
+                  "ref": "كْنْ عِ مَن نَ مَتٌ ﭑ يَامَرِ نّينّ نَن سّبّقٍ وٌ مَ. نْندِ نَن عَ رَ نَشَن مَكّنّنشِ عِسَ حّرّ كِ كُي عَ نُن وٌ تَن قَن حّرّ كِ كُي، بَرِ مَ دِ مِ نَ حْنقٍ، عَلَ شَ نَءِيَلَنيِ لَشِشّ بَرَ مِنِ قْلْ.",
+                  "hyp": "كْنْ شَ مِشِ مَكِيتِمَ، شَ يَامَرِ نّينّ رَ عَ وٌ نَشَن قِندِشِ نَءِيَلَنيِ بَرِ مَ دِ نَن يَنبَمَ مِ. شَ تَن نُن بَبَ عَلَ نَن عَ رَ، عَ تَن نَشَن شّيشِ. عَلَ كُي نَن بُن مَ. نَ نْرّ فبٌ نَ نْرّ سِنفٍ بّ"
+                }
+              }
+            },
+            "ttc": {
+              "n": 105,
+              "chrf_pp": 27.487,
+              "bleu": 2.178,
+              "term_cons": 0.7845,
+              "word_edit_rate": 1.4808,
+              "oov_word_pct": 0.0,
+              "mean_max_ex_jaccard": 0.4442,
+              "support_char4_jaccard": 0.9453,
+              "wall_sec": 14.4523,
+              "prefill_sec": 4.4463,
+              "verses_per_sec": 7.27,
+              "aggregate_tok_per_sec": 747.98,
+              "decode_tok_per_sec": 1080.36,
+              "total_output_tokens": 10810,
+              "gpu_forward_calls": 292,
+              "mean_forward_passes": 57.9,
+              "tokens_per_pass": 1.778,
+              "macro_accepts_by_type": {
+                "corpus_ngram": 35,
+                "token": 2693,
+                "forced_chain": 525,
+                "skipgram": 810,
+                "example_ngram": 576,
+                "word": 221,
+                "shunt_pick": 753,
+                "shunt_term_lock": 365
+              },
+              "index_build_ms": 5254.56,
+              "mean_pruned_vocab_words": 316.5,
+              "adaptive_chosen_mode": "H2",
+              "script_bpe_fertility": 2.67,
+              "samples": {
+                "1JN 1:1": {
+                  "src": "That which was from the beginning—which we have heard, which we have seen with our eyes, which we have looked at, and our hands have touched—it is about the Word of life.",
+                  "ref": "Qetza [nqet qtz'ib'a'na etetz] ti'j te aj atqet tuq b'an tb'ay-el, b'ix ti'j te aj owok qcha'o'na, b'ix aj owok qe'e'na tuky'i kykab'il qwitz. Oje tz'ok qena b'ix owok qmako'na tuky'i jq'ab'. A tetz [Jesukrist] aj swal qanq'in.",
+                  "hyp": "Wetz oxe'l nq'uma' te aj n'ok xhcha'o' nyol b'ix n'okslan ti'j te aj otzaj lajon wetz, at jun tanq'in te jun-ele'x b'ix nlay xik si' tuj il, tetz kamnaq tuq, per ajna'l at jun tanq'in.»"
+                },
+                "1JN 1:10": {
+                  "src": "If we say that we have not sinned, we make him out to be a liar, and his word is not in us.",
+                  "ref": "Qa qetz oxe'l jq'uma' k'onti'l ma'tx qojoyon choj, ntons ikxji qetz nxik jq'uma' iktze'xtzun te Qtata Dios jun la'j, b'ix ikxji k'onti'l nqo'okslan te Tyol.",
+                  "hyp": "Etetz k'onti'l k'onti'l qetza te aj choj te aj kyinjoyon b'ix tyol ma'tx. Qa wetz k'onti'l qetza te aj choj te aj kyinjoyon b'ix tyol ma'tx. Qa wetz k'onti'l qetza te aj choj te aj kyinjoyon b'ix tyol ma'tx. Qa wetz k'onti'l qetza te aj choj te aj kyinjoyon b'ix tyol ma'tx. Qa wetz k'onti'l qetza te aj choj te aj kyinjoyon b'ix tyol ma'tx. Qa"
+                },
+                "1JN 2:8": {
+                  "src": "Yet I am writing a new commandment to you, which is true in Christ and in you, because the darkness is passing away, and the true light is already shining.",
+                  "ref": "Per ajna'l okajel nq'uma' junky'el etetz iktza' jun tidi' man ak'a'j, b'ix n'ok qen titza' te ntzani n'el b'an'ax tuky'i te [Jesukrist] b'ix ax etuky'i'l etetz. N'ok qen nini tzan tpaj te nya'tx galan ikja'n tky'ik b'ix te tume'l b'an b'an'ax ma'tx tz'aq'ik.",
+                  "hyp": "Qa wetz a'in ntz'ib'a te aj ak'a'j b'an b'an'ax b'ix tzan tpaj qlolj chk'atunal jun, te aj k'onti'l ntz'ib'a te aj k'onti'l nq'uma'"
+                }
+              }
+            }
+          }
+        },
+        "H3_epistemic": {
+          "summary": {
+            "n_total": 630,
+            "chrf_pp": 30.4,
+            "bleu": 5.15,
+            "term_cons": 0.8312,
+            "word_edit_rate": 1.1417,
+            "oov_word_pct": 0.0,
+            "mean_max_ex_jaccard": 0.2803,
+            "support_char4_jaccard": 0.5258,
+            "wall_sec": 20.95,
+            "prefill_sec": 7.42,
+            "verses_per_sec": 5.87,
+            "aggregate_tok_per_sec": 568.33,
+            "decode_tok_per_sec": 847.07,
+            "mean_forward_passes": 62.13,
+            "tokens_per_pass": 1.73,
+            "mean_pruned_vocab_words": 278.25,
+            "macro_accepts_by_type": {
+              "token": 20102,
+              "corpus_ngram": 107,
+              "example_ngram": 963,
+              "skipgram": 1110,
+              "forced_chain": 8182,
+              "shunt_pick": 1778,
+              "shunt_term_lock": 3622,
+              "word": 2660
+            },
+            "total_wall_sec_all_langs": 125.687,
+            "ep_blank_verse_pct": 3.65,
+            "ep_total_blanks_emitted": 6.3333,
+            "ep_oov_blank_precision": 0.089,
+            "ep_oov_blank_recall": 0.0353,
+            "ep_oov_blank_f1": 0.0492
+          },
+          "per_lang": {
+            "spa": {
+              "n": 105,
+              "chrf_pp": 48.035,
+              "bleu": 22.061,
+              "term_cons": 0.8449,
+              "word_edit_rate": 0.84,
+              "oov_word_pct": 0.0,
+              "mean_max_ex_jaccard": 0.1558,
+              "support_char4_jaccard": 0.2056,
+              "wall_sec": 10.0292,
+              "prefill_sec": 2.7742,
+              "verses_per_sec": 10.47,
+              "aggregate_tok_per_sec": 418.08,
+              "decode_tok_per_sec": 577.95,
+              "total_output_tokens": 4193,
+              "gpu_forward_calls": 314,
+              "mean_forward_passes": 30.89,
+              "tokens_per_pass": 1.293,
+              "macro_accepts_by_type": {
+                "token": 2193,
+                "corpus_ngram": 52,
+                "example_ngram": 389,
+                "skipgram": 58,
+                "forced_chain": 226,
+                "shunt_pick": 62,
+                "shunt_term_lock": 148,
+                "word": 11
+              },
+              "index_build_ms": 4604.19,
+              "mean_pruned_vocab_words": 311.8,
+              "epistemic": {
+                "blank_verse_pct": 15.24,
+                "total_blanks_emitted": 26,
+                "oov_blank_precision": 0.4231,
+                "oov_blank_recall": 0.1964,
+                "oov_blank_f1": 0.2683
+              },
+              "samples": {
+                "1JN 1:1": {
+                  "src": "That which was from the beginning—which we have heard, which we have seen with our eyes, which we have looked at, and our hands have touched—it is about the Word of life.",
+                  "ref": "Lo que fue desde el principio, que ha llegado a nuestros oídos, y que hemos visto con nuestros ojos, mirándolo y tocándolo con nuestras manos, acerca de la Palabra de vida.",
+                  "hyp": "Lo que fue desde el principio, lo que hemos oído, lo que hemos visto con nuestros ojos, lo que hemos mirando con atención, y lo que hemos tocando con nuestras manos, es sobre el Palabra de la vida."
+                },
+                "1JN 1:10": {
+                  "src": "If we say that we have not sinned, we make him out to be a liar, and his word is not in us.",
+                  "ref": "Si decimos que no tenemos pecado, lo hacemos mentiroso a él y su palabra no está en nosotros.",
+                  "hyp": "Si dijeron que no han pecado, lo que dice su palabra no es en nosotros."
+                },
+                "1JN 2:8": {
+                  "src": "Yet I am writing a new commandment to you, which is true in Christ and in you, because the darkness is passing away, and the true light is already shining.",
+                  "ref": "De nuevo, les doy un nuevo mandamiento, que es verdadero en él y en ustedes; porque la noche está cerca de su final y la luz verdadera está brillando.",
+                  "hyp": "Pero estoy escribo un nuevo mandamiento a ustedes, que es verdadero en Cristo y en ustedes, porque la oscuridad está pasaba, y la verdadera luz ya está brillante."
+                }
+              }
+            },
+            "aii": {
+              "n": 105,
+              "chrf_pp": 30.381,
+              "bleu": 2.146,
+              "term_cons": 0.862,
+              "word_edit_rate": 1.1558,
+              "oov_word_pct": 0.0,
+              "mean_max_ex_jaccard": 0.2836,
+              "support_char4_jaccard": 0.5252,
+              "wall_sec": 24.2231,
+              "prefill_sec": 8.1626,
+              "verses_per_sec": 4.33,
+              "aggregate_tok_per_sec": 635.43,
+              "decode_tok_per_sec": 958.38,
+              "total_output_tokens": 15392,
+              "gpu_forward_calls": 302,
+              "mean_forward_passes": 83.36,
+              "tokens_per_pass": 1.758,
+              "macro_accepts_by_type": {
+                "token": 5320,
+                "forced_chain": 2528,
+                "word": 782,
+                "shunt_term_lock": 4,
+                "example_ngram": 5,
+                "corpus_ngram": 1,
+                "shunt_pick": 10,
+                "skipgram": 1
+              },
+              "index_build_ms": 9178.72,
+              "mean_pruned_vocab_words": 274.6,
+              "epistemic": {
+                "blank_verse_pct": 0.0,
+                "total_blanks_emitted": 0,
+                "oov_blank_precision": 0.0,
+                "oov_blank_recall": 0.0,
+                "oov_blank_f1": 0.0
+              },
+              "samples": {
+                "1JN 1:1": {
+                  "src": "That which was from the beginning—which we have heard, which we have seen with our eyes, which we have looked at, and our hands have touched—it is about the Word of life.",
+                  "ref": "ܗ̇ܘ ܕܝܼܗܘܵܐ ܡ̣ܢ ܒܪܵܫܝܼܬ، ܗ̇ܘ ܕܫܡܝܼܥ ܠܲܢ، ܗ̇ܘ ܕܚܙܹܐ ܠܲܢ ܒܥܲܝܢܲܢ̈، ܗ̇ܘ ܕܚܝܼܪܲܢ ܒܝܼܹܗ ܘܕܩܝܼܪܲܢ ܒܝܼܹܗ ܒܐܝܼܕܵܬܲܢ̈، ܐܵܗܵܐ ܝܠܹܗ ܗܹܡܸܙܡܵܢ ܕܚܲܝܹ̈ܐ.",
+                  "hyp": "ܒܝܼܹܗ ܐܝܼܬ ܠܲܢ ܫܘܼܪܵܝܵܐ ܐܝܼܬ ܡ̣ܢ ܘܕܩܝܼܪܹܗ ܝܠܵܗ̇ ܗܹܡܸܙܡܵܢ ܕܚܲܝܹ̈ܐ ܕܟܸܠܝܹܐ ܚܲܝܹ̈ܐ ܕܠܲܝܬ ܠܗܘܿܢ ܦܣܵܣܵܐ ܠܹܐܟ݂ܵܠܵܐ ܡ̣ܢ ܡܸܢܕܝܼ"
+                },
+                "1JN 1:10": {
+                  "src": "If we say that we have not sinned, we make him out to be a liar, and his word is not in us.",
+                  "ref": "ܐܸܢ ܐܵܡܪܲܚ ܕܠܹܐ ܝܘܲܚ ܚܸܛܝܹܐ، ܒܸܥܒ݂ܵܕܘܼܗ‌ܝ ܝܘܲܚ ܐܲܝܟ݂ ܕܐܸܢ ܕܲܓܵܠܵܐ ܝܠܹܗ، ܘܗܹܡܸܙܡܵܢܹܗ ܠܹܐ ܝܠܵܗ̇ ܒܝܼܲܢ.",
+                  "hyp": "ܐܸܢ ܐܲܚܢܲܢ ܠܹܐ ܝܵܕܥܹܢܹܗ ܝܠܹܗ ܠܲܢ ܗܹܡܸܙܡܵܢ ܘܗܹܡܸܙܡܵܢܹܗ ܐܸܠܲܢ ܐܸܢ ܐܲܚܢܲܢ ܠܹܐ ܝܵܕܥܹܢܹܗ ܝܠܹܗ ܠܲܢ ܗܹܡܸܙܡܵܢ ܘܗܹܡܸܙܡܵܢܹܗ ܐܸܠܲܢ"
+                },
+                "1JN 2:8": {
+                  "src": "Yet I am writing a new commandment to you, which is true in Christ and in you, because the darkness is passing away, and the true light is already shining.",
+                  "ref": "ܡ̣ܢ ܗ̇ܘ ܓܹܒܵܐ ܐܚܹܪܢܵܐ، ܦܘܼܩܕܵܢܵܐ ܚܵܕܬܵ‌ܐ ܒܸܟܬܵܒ݂ܵܐ ܝܘܸܢ ܐܸܠܵܘܟ݂ܘܿܢ، ܗ̇ܘ ܕܫܲܪܝܼܪܵܐ ܝܠܹܗ ܒܝܼܹܗ ܘܒܝܼܵܘܟ݂ܘܿܢ، ܣܵܒܵܒ ܥܒ݂ܝܼܪܹܗ ܚܸܫܟܵܐ، ܘܐܵܕܝܼܵܐ ܒܸܙܪܵܩܵܐ ܝܠܹܗ ܒܲܗܪܵܐ ܫܲܪܝܼܪܵܐ.",
+                  "hyp": "ܐܝܼܢܵܐ ܐܵܢܵܐ ܝܘܸܢ ܒܲܗܪܵܐ ܦܘܼܩܕܵܢܵܐ ܝܠܹܗ ܣܵܒܵܒ ܡܫܝܼܚܵܐ ܚܸܫܟܵܐ ܗܸܫ ܫܲܪܝܼܪܵܐ ܕܐܵܗܵܐ ܡܲܒܪܸ̈ܩܵܢܹܐ ܟܠܹܐ ܠܗܘܿܢ ܒܕܸܦܢܵܝܗ‌ܝ. ܕܐܵܗܵܐ"
+                }
+              }
+            },
+            "nlx": {
+              "n": 105,
+              "chrf_pp": 29.87,
+              "bleu": 2.567,
+              "term_cons": 0.8214,
+              "word_edit_rate": 0.9844,
+              "oov_word_pct": 0.0,
+              "mean_max_ex_jaccard": 0.2356,
+              "support_char4_jaccard": 0.6609,
+              "wall_sec": 21.2114,
+              "prefill_sec": 6.123,
+              "verses_per_sec": 4.95,
+              "aggregate_tok_per_sec": 534.34,
+              "decode_tok_per_sec": 751.17,
+              "total_output_tokens": 11334,
+              "gpu_forward_calls": 328,
+              "mean_forward_passes": 67.13,
+              "tokens_per_pass": 1.608,
+              "macro_accepts_by_type": {
+                "token": 4301,
+                "word": 1024,
+                "forced_chain": 923,
+                "shunt_term_lock": 587,
+                "skipgram": 25,
+                "shunt_pick": 86,
+                "example_ngram": 1
+              },
+              "index_build_ms": 7137.67,
+              "mean_pruned_vocab_words": 276.5,
+              "epistemic": {
+                "blank_verse_pct": 0.0,
+                "total_blanks_emitted": 0,
+                "oov_blank_precision": 0.0,
+                "oov_blank_recall": 0.0,
+                "oov_blank_f1": 0.0
+              },
+              "samples": {
+                "1JN 1:1": {
+                  "src": "That which was from the beginning—which we have heard, which we have seen with our eyes, which we have looked at, and our hands have touched—it is about the Word of life.",
+                  "ref": "ता जीवणान वचनान बाराम जो केलीन सुरवातीम रेन एतो। जाह आमु होमल्या, एने आमु ताह आमरा डोला केरीन देख्या; एने आथा केरीन सापलेल।",
+                  "hyp": "जो वचन होमलीन माहु हे ताह जेलेमक्यो जीवाय जुड़ेह। एने ता पोर डेंडान उकुम नाह रेत, पुण तो मोतीह पार केरीन जीवणाम रिग जायेल हे।"
+                },
+                "1JN 1:10": {
+                  "src": "If we say that we have not sinned, we make him out to be a liar, and his word is not in us.",
+                  "ref": "एने केदी आपु केहु आमु पाप नाह केऱ्या, ते आपु बोगवानाह जुठो ठेरावतेह, एने तान वचन आपु माय नाह सोतो।",
+                  "hyp": "ज्यो केदी आमु केतेह काय नाह हे एने तान वचन माय किरेल, ताह वचन नाह आमु तान वचन माय किरेल।"
+                },
+                "1JN 2:8": {
+                  "src": "Yet I am writing a new commandment to you, which is true in Christ and in you, because the darkness is passing away, and the true light is already shining.",
+                  "ref": "तीबी मी तुमूह नोवालो उकुम लेखथु, एने जो मसी माय एने तुमरी माय खेरलो ठेराथे; काहाकाय आदारलो खेतेम ईती जाथे एने खेरायीन उजालो एवी चोमेकणे बाजरिनोह।",
+                  "hyp": "तीबी मी हे एने एक नोवालो उकुम काहाकाय खेरलो मसी माय खीरलो जो उजालो, काहाकाय तान गेत जो"
+                }
+              }
+            },
+            "juy": {
+              "n": 105,
+              "chrf_pp": 14.677,
+              "bleu": 0.294,
+              "term_cons": 0.8527,
+              "word_edit_rate": 0.9431,
+              "oov_word_pct": 0.0,
+              "mean_max_ex_jaccard": 0.2469,
+              "support_char4_jaccard": 0.3077,
+              "wall_sec": 36.218,
+              "prefill_sec": 17.026,
+              "verses_per_sec": 2.9,
+              "aggregate_tok_per_sec": 371.47,
+              "decode_tok_per_sec": 701.02,
+              "total_output_tokens": 13454,
+              "gpu_forward_calls": 238,
+              "mean_forward_passes": 59.98,
+              "tokens_per_pass": 2.136,
+              "macro_accepts_by_type": {
+                "shunt_term_lock": 921,
+                "word": 90,
+                "token": 2382,
+                "forced_chain": 2779,
+                "shunt_pick": 23,
+                "corpus_ngram": 1
+              },
+              "index_build_ms": 13308.71,
+              "mean_pruned_vocab_words": 252.7,
+              "epistemic": {
+                "blank_verse_pct": 0.0,
+                "total_blanks_emitted": 0,
+                "oov_blank_precision": 0.0,
+                "oov_blank_recall": 0.0,
+                "oov_blank_f1": 0.0
+              },
+              "samples": {
+                "1JN 1:1": {
+                  "src": "That which was from the beginning—which we have heard, which we have seen with our eyes, which we have looked at, and our hands have touched—it is about the Word of life.",
+                  "ref": "ଆମ୍ମୁଙ୍‌ ଆନା ଡକୋଲନ୍‌, ତି ଅନମେଙନ୍‌ ଆ ବର୍ନେ ଇନ୍‌ଲେନ୍‌ ଏବର୍ତନାୟ୍‌; ଆ ବର୍ନେନ୍‌ ଇନ୍‌ଲେନ୍‌ ଏଅମ୍‌ଡଙ୍‌ଲାୟ୍‌, ଆନିନ୍‌ଆଡଙ୍‌ ଏଗିୟ୍‌ଲାୟ୍‌, ଆନିନ୍‌ଆଡଙ୍‌ ମନଙ୍‌ ଏସେକ୍କୁଲାୟ୍‌ କି ଅସିଲେନ୍‌ ବାତ୍ତେ ଏସୁଙେଲାୟ୍‌ ।",
+                  "hyp": "ଆରି ଆ ତି ବର୍ନେ ଆମ୍ମୁଙ୍‌ ଅଙ୍ଗାତେ ଆଜନା, ତିଆତେ ଏବର୍ତନାୟ୍‌, ଆରି ଆ ତି ବର୍ନେ ଅଙ୍ଗାତେ ଆ"
+                },
+                "1JN 1:10": {
+                  "src": "If we say that we have not sinned, we make him out to be a liar, and his word is not in us.",
+                  "ref": "ଇନ୍‌ଲେଞ୍ଜି ଅମଙ୍‌ଲେନ୍‌ ଇର୍ସେ ତଡ୍‌, ଗାମ୍‌ଲେ ବର୍ରନ୍‌ବୋ ଡେନ୍‌, ଏତ୍ତେଲ୍‌ଡେନ୍‌ ଇନ୍‌ଲେଞ୍ଜି ଇସ୍ୱରନ୍‌ଆଡଙ୍‌ ପାତ୍ୟାମର୍‌ ଗାମ୍‌ଲେ ଅବ୍‌ଡୋସାତବୋ, ଆରି ଆ ବର୍ନେନ୍‌ ଅମଙ୍‌ବାଲେନ୍‌ ଅବୟ୍‌ ତଡ୍‌ ।",
+                  "hyp": "ଆମ୍ୱେଞ୍ଜି ଆନିନ୍‌ଆଡଙ୍‌ ଅନ୍ତମ୍‌ ବର୍ନେ"
+                },
+                "1JN 2:8": {
+                  "src": "Yet I am writing a new commandment to you, which is true in Christ and in you, because the darkness is passing away, and the true light is already shining.",
+                  "ref": "ବନ୍‌ଡ କେନ୍‌ଆତେ ଅବୟ୍‌ ରଙ୍‌ ବନାଁୟ୍‌ବରନ୍‌ ଅନ୍ତମ୍‌ ଇଡ୍‌ଲେ ଅମଙ୍‌ବେନ୍‌ ଆପ୍ପାୟ୍‌ତାୟ୍‌, କେନ୍‌ଆତେ କ୍ରିସ୍ଟନ୍‌ ଆମଙ୍‌ ଡ ଅମଙ୍‌ବେନ୍‌ ଆଜାଡ଼ିନ୍‌ ଗାମ୍‌ଲେ ଗିୟ୍‌ତାତେ; ଇନିଆସନ୍‌ଗାମେଣ୍ଡେନ୍‌ ଲୋଙଡନ୍‌ ଡେଲ୍ଲନ୍‌ ଜିର୍ତେ ଆରି ଆଜାଡ଼ିନ୍‌ ଆ ସନାଆର୍‌ ଗିୟ୍‌ତାଏନ୍‌ ।",
+                  "hyp": "ଆମ୍ୱେଞ୍ଜି ଆରି ଡେଏନ୍ନି ଅନ୍ତମ୍‌ ରଙ୍‌ ଡରମ୍ମଗଡନ୍‌ ଡ ଆଜାଡ଼ି ମନଡ଼ିରନ୍‌ ବାତ୍ତେ"
+                }
+              }
+            },
+            "sus": {
+              "n": 105,
+              "chrf_pp": 31.783,
+              "bleu": 1.928,
+              "term_cons": 0.8255,
+              "word_edit_rate": 1.401,
+              "oov_word_pct": 0.0,
+              "mean_max_ex_jaccard": 0.346,
+              "support_char4_jaccard": 0.5102,
+              "wall_sec": 19.2269,
+              "prefill_sec": 5.9551,
+              "verses_per_sec": 5.46,
+              "aggregate_tok_per_sec": 694.18,
+              "decode_tok_per_sec": 1005.66,
+              "total_output_tokens": 13347,
+              "gpu_forward_calls": 320,
+              "mean_forward_passes": 71.54,
+              "tokens_per_pass": 1.777,
+              "macro_accepts_by_type": {
+                "shunt_term_lock": 1530,
+                "shunt_pick": 744,
+                "token": 3117,
+                "word": 519,
+                "forced_chain": 1178,
+                "skipgram": 282,
+                "example_ngram": 19,
+                "corpus_ngram": 19
+              },
+              "index_build_ms": 5692.65,
+              "mean_pruned_vocab_words": 237.4,
+              "epistemic": {
+                "blank_verse_pct": 1.9,
+                "total_blanks_emitted": 3,
+                "oov_blank_precision": 0.0,
+                "oov_blank_recall": 0.0,
+                "oov_blank_f1": 0.0
+              },
+              "samples": {
+                "1JN 1:1": {
+                  "src": "That which was from the beginning—which we have heard, which we have seen with our eyes, which we have looked at, and our hands have touched—it is about the Word of life.",
+                  "ref": "كِسِ مَسٍنيِ، نَشَن نُ نَ كَبِ عَ قْلّ، مُشُ تُلِ نَشَن مّشِ، مُشُ يَ نَشَن تٌشِ، مُشُ بّلّشّ نَشَن مَسُشُشِ، مُشُ بَرَ نَ سٍيدٍ بَ.",
+                  "hyp": "وٌن نَشَن عَ تٌ نَشَ رَ مُشُ بَرَ مّ نَشَن يَ وٌن مَ نَ شَ قٍ مَسٍنيِ. وٌن نَشَن عَ تٌ نَشَ رَ مُشُ بَرَ مّ نَشَن يَ وٌن مَ نَ شَ قٍ مَسٍنيِ. وٌن نَشَن عَ تٌ نَشَ رَ مُشُ بَرَ مّ نَشَن يَ وٌن مَ"
+                },
+                "1JN 1:10": {
+                  "src": "If we say that we have not sinned, we make him out to be a liar, and his word is not in us.",
+                  "ref": "شَ وٌن عَ قَلَ يُنُبِ يٌ مُ نَ وٌن مَ، وٌن بَرَ عَلَ قِندِ وُلٍ قَلّ رَ، عَ شَ مَسٍنيِ مُ نَ وٌن بْحّ كُي.",
+                  "hyp": "وٌن شَ مُشُ عَ رَ مُ بّ مَسٍنيِ، شَ مُشُ عَ رَ مُ بّ مَسٍنيِ، عَ بِرِن كٌلٌن، وٌن بَنشِ فبّتّ سْتْمَ نّ عَرِيَننَ، وٌن لُمَ دّننَشّ عَبَدَن. عَلَ نَن نَ بَنشِ يَءِلَنشِ وٌن بّ، عَدَ مَدِ مُ نَشَن"
+                },
+                "1JN 2:8": {
+                  "src": "Yet I am writing a new commandment to you, which is true in Christ and in you, because the darkness is passing away, and the true light is already shining.",
+                  "ref": "كْنْ عِ مَن نَ مَتٌ ﭑ يَامَرِ نّينّ نَن سّبّقٍ وٌ مَ. نْندِ نَن عَ رَ نَشَن مَكّنّنشِ عِسَ حّرّ كِ كُي عَ نُن وٌ تَن قَن حّرّ كِ كُي، بَرِ مَ دِ مِ نَ حْنقٍ، عَلَ شَ نَءِيَلَنيِ لَشِشّ بَرَ مِنِ قْلْ.",
+                  "hyp": "كْنْ شَ مِشِ مَكِيتِمَ، شَ يَامَرِ نّينّ رَ عَ وٌ نَشَن قِندِشِ نَءِيَلَنيِ بَرِ مَ دِ نَن يَنبَمَ مِ. شَ تَن نُن بَبَ عَلَ نَن عَ رَ، عَ تَن نَشَن شّيشِ. عَلَ كُي نَن بُن مَ. نَ نْرّ فبٌ نَ نْرّ سِنفٍ بّ"
+                }
+              }
+            },
+            "ttc": {
+              "n": 105,
+              "chrf_pp": 27.647,
+              "bleu": 1.916,
+              "term_cons": 0.7808,
+              "word_edit_rate": 1.526,
+              "oov_word_pct": 0.0,
+              "mean_max_ex_jaccard": 0.4141,
+              "support_char4_jaccard": 0.9453,
+              "wall_sec": 14.7787,
+              "prefill_sec": 4.5051,
+              "verses_per_sec": 7.1,
+              "aggregate_tok_per_sec": 756.5,
+              "decode_tok_per_sec": 1088.23,
+              "total_output_tokens": 11180,
+              "gpu_forward_calls": 296,
+              "mean_forward_passes": 59.87,
+              "tokens_per_pass": 1.779,
+              "macro_accepts_by_type": {
+                "corpus_ngram": 34,
+                "token": 2789,
+                "forced_chain": 548,
+                "skipgram": 744,
+                "example_ngram": 549,
+                "word": 234,
+                "shunt_pick": 853,
+                "shunt_term_lock": 432
+              },
+              "index_build_ms": 5254.56,
+              "mean_pruned_vocab_words": 316.5,
+              "epistemic": {
+                "blank_verse_pct": 4.76,
+                "total_blanks_emitted": 9,
+                "oov_blank_precision": 0.1111,
+                "oov_blank_recall": 0.0154,
+                "oov_blank_f1": 0.027
+              },
+              "samples": {
+                "1JN 1:1": {
+                  "src": "That which was from the beginning—which we have heard, which we have seen with our eyes, which we have looked at, and our hands have touched—it is about the Word of life.",
+                  "ref": "Qetza [nqet qtz'ib'a'na etetz] ti'j te aj atqet tuq b'an tb'ay-el, b'ix ti'j te aj owok qcha'o'na, b'ix aj owok qe'e'na tuky'i kykab'il qwitz. Oje tz'ok qena b'ix owok qmako'na tuky'i jq'ab'. A tetz [Jesukrist] aj swal qanq'in.",
+                  "hyp": "Wetz oxe'l nq'uma' te aj n'ok xhcha'o' nyol b'ix n'okslan ti'j te aj otzaj lajon wetz, at jun tanq'in te jun-ele'x b'ix nlay xik si' tuj il, tetz kamnaq tuq, per ajna'l at jun tanq'in.»"
+                },
+                "1JN 1:10": {
+                  "src": "If we say that we have not sinned, we make him out to be a liar, and his word is not in us.",
+                  "ref": "Qa qetz oxe'l jq'uma' k'onti'l ma'tx qojoyon choj, ntons ikxji qetz nxik jq'uma' iktze'xtzun te Qtata Dios jun la'j, b'ix ikxji k'onti'l nqo'okslan te Tyol.",
+                  "hyp": "Etetz k'onti'l k'onti'l qetza te aj choj te aj kyinjoyon b'ix tyol ma'tx. Qa wetz k'onti'l qetza te aj choj te aj kyinjoyon b'ix tyol ma'tx. Qa wetz k'onti'l qetza te aj choj te aj kyinjoyon b'ix tyol ma'tx. Qa wetz k'onti'l qetza te aj choj te aj kyinjoyon b'ix tyol ma'tx. Qa wetz k'onti'l qetza te aj choj te aj kyinjoyon b'ix tyol ma'tx. Qa"
+                },
+                "1JN 2:8": {
+                  "src": "Yet I am writing a new commandment to you, which is true in Christ and in you, because the darkness is passing away, and the true light is already shining.",
+                  "ref": "Per ajna'l okajel nq'uma' junky'el etetz iktza' jun tidi' man ak'a'j, b'ix n'ok qen titza' te ntzani n'el b'an'ax tuky'i te [Jesukrist] b'ix ax etuky'i'l etetz. N'ok qen nini tzan tpaj te nya'tx galan ikja'n tky'ik b'ix te tume'l b'an b'an'ax ma'tx tz'aq'ik.",
+                  "hyp": "Qa wetz a'in ntz'ib'a te aj ak'a'j b'an b'an'ax b'ix tzan tpaj qlolj chk'atunal jun, te aj k'onti'l ntz'ib'a te aj k'onti'l nq'uma'"
+                }
+              }
+            }
+          }
+        }
+      },
+      "paired_bootstrap_ci": {
+        "H3_adaptive_vs_A_M3a": {
+          "n": 630,
+          "mean_delta": 4.986,
+          "ci95": [
+            4.058,
+            5.867
+          ]
+        },
+        "H3_adaptive_vs_B_pure": {
+          "n": 630,
+          "mean_delta": -3.886,
+          "ci95": [
+            -4.737,
+            -3.082
+          ]
+        },
+        "H3_epistemic_vs_A_M3a": {
+          "n": 630,
+          "mean_delta": 5.13,
+          "ci95": [
+            4.228,
+            6.033
+          ]
+        }
+      }
+    }
+  }
+}

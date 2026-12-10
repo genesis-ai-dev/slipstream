@@ -243,61 +243,111 @@ class SupportModel:
         em_iters: int = 5,
         top_k: int = 24,
     ) -> Dict[str, Dict[str, float]]:
-        # Collect co-occurring pairs
-        cooc_targets: Dict[str, Set[str]] = collections.defaultdict(set)
-        cooc_targets[NULL_SRC] = set()
-        for s_toks, t_toks in zip(src_sents, tgt_sents):
-            s_uniq = set(s_toks)
-            t_uniq = set(t_toks)
-            for sw in s_uniq:
-                cooc_targets[sw].update(t_uniq)
-            cooc_targets[NULL_SRC].update(t_uniq)
+        if not src_sents or not tgt_sents:
+            return {}
 
-        # Uniform initialization
-        t_prob: Dict[str, Dict[str, float]] = {}
-        for sw, tws in cooc_targets.items():
-            if not tws:
+        # Map unique source & target tokens to dense integer IDs (0 == NULL_SRC).
+        src_vocab: Dict[str, int] = {NULL_SRC: 0}
+        tgt_vocab: Dict[str, int] = {}
+        occ_s_parts: List[np.ndarray] = []
+        occ_t_parts: List[np.ndarray] = []
+        occ_tpos_parts: List[np.ndarray] = []
+        tpos_offset = 0
+
+        for s_toks, t_toks in zip(src_sents, tgt_sents):
+            if not t_toks:
                 continue
-            p0 = 1.0 / len(tws)
-            t_prob[sw] = {tw: p0 for tw in tws}
+            s_ids: List[int] = [0]
+            for sw in s_toks:
+                sid = src_vocab.get(sw)
+                if sid is None:
+                    sid = len(src_vocab)
+                    src_vocab[sw] = sid
+                s_ids.append(sid)
+
+            t_ids: List[int] = []
+            for tw in t_toks:
+                tid = tgt_vocab.get(tw)
+                if tid is None:
+                    tid = len(tgt_vocab)
+                    tgt_vocab[tw] = tid
+                t_ids.append(tid)
+
+            m = len(s_ids)
+            n = len(t_ids)
+            s_arr_v = np.asarray(s_ids, dtype=np.int32)
+            t_arr_v = np.asarray(t_ids, dtype=np.int32)
+            tpos_v = np.arange(tpos_offset, tpos_offset + n, dtype=np.int64)
+            tpos_offset += n
+
+            occ_s_parts.append(np.repeat(s_arr_v, n))
+            occ_t_parts.append(np.tile(t_arr_v, m))
+            occ_tpos_parts.append(np.tile(tpos_v, m))
+
+        if not occ_s_parts or not tgt_vocab:
+            return {}
+
+        n_s = len(src_vocab)
+        n_t = len(tgt_vocab)
+        n_tpos = tpos_offset
+        occ_s = np.concatenate(occ_s_parts)
+        occ_t = np.concatenate(occ_t_parts)
+        occ_tpos = np.concatenate(occ_tpos_parts)
+
+        pair_keys = occ_s.astype(np.int64) * np.int64(n_t) + occ_t.astype(np.int64)
+        uniq_keys, occ_edge = np.unique(pair_keys, return_inverse=True)
+        edge_s = (uniq_keys // np.int64(n_t)).astype(np.int32)
+        edge_t = (uniq_keys % np.int64(n_t)).astype(np.int32)
+        n_edges = len(uniq_keys)
+
+        deg = np.bincount(edge_s, minlength=n_s)
+        t_prob = (1.0 / np.maximum(1, deg)[edge_s]).astype(np.float64)
 
         for _ in range(em_iters):
-            counts: Dict[str, Dict[str, float]] = collections.defaultdict(
-                lambda: collections.defaultdict(float)
+            p_occ = t_prob[occ_edge]
+            z = np.bincount(occ_tpos, weights=p_occ, minlength=n_tpos)
+            inv_z = np.where(z > 1e-15, 1.0 / np.maximum(1e-15, z), 0.0)
+            w_occ = p_occ * inv_z[occ_tpos]
+            counts = np.bincount(occ_edge, weights=w_occ, minlength=n_edges)
+            totals = np.bincount(edge_s, weights=counts, minlength=n_s)
+            t_prob = np.where(
+                totals[edge_s] > 1e-12,
+                counts / np.maximum(1e-12, totals[edge_s]),
+                0.0,
             )
-            totals: Dict[str, float] = collections.defaultdict(float)
-            for s_toks, t_toks in zip(src_sents, tgt_sents):
-                s_with_null = [NULL_SRC] + s_toks
-                for tw in t_toks:
-                    z = 0.0
-                    for sw in s_with_null:
-                        z += t_prob[sw].get(tw, 0.0)
-                    if z <= 1e-15:
-                        continue
-                    inv_z = 1.0 / z
-                    for sw in s_with_null:
-                        p = t_prob[sw].get(tw, 0.0)
-                        if p > 0.0:
-                            c = p * inv_z
-                            counts[sw][tw] += c
-                            totals[sw] += c
 
-            new_prob: Dict[str, Dict[str, float]] = {}
-            for sw, tw_map in counts.items():
-                tot = totals[sw]
-                if tot <= 1e-12:
-                    continue
-                inv_tot = 1.0 / tot
-                new_prob[sw] = {tw: c * inv_tot for tw, c in tw_map.items()}
-            t_prob = new_prob
+        id_to_src = [None] * n_s
+        for sw, sid in src_vocab.items():
+            id_to_src[sid] = sw
+        id_to_tgt = [""] * n_t
+        for tw, tid in tgt_vocab.items():
+            id_to_tgt[tid] = tw
 
-        # Prune to top_k targets per source token (keeping probabilities normalized or raw)
+        # Since np.unique returns keys sorted by (edge_s, edge_t), each source token's edges
+        # form one contiguous slice! Slice & argpartition in vectorized slices.
         pruned: Dict[str, Dict[str, float]] = {}
-        for sw, tw_map in t_prob.items():
-            if sw == NULL_SRC:
+        starts = np.searchsorted(edge_s, np.arange(n_s), side="left")
+        ends = np.searchsorted(edge_s, np.arange(n_s), side="right")
+        for sid in range(1, n_s):
+            lo, hi = int(starts[sid]), int(ends[sid])
+            if lo >= hi:
                 continue
-            top = sorted(tw_map.items(), key=lambda kv: -kv[1])[:top_k]
-            pruned[sw] = {tw: float(p) for tw, p in top if p > 1e-4}
+            probs_s = t_prob[lo:hi]
+            tgts_s = edge_t[lo:hi]
+            if hi - lo > top_k:
+                top_local = np.argpartition(probs_s, -top_k)[-top_k:]
+                order = top_local[np.argsort(-probs_s[top_local])]
+            else:
+                order = np.argsort(-probs_s)
+            sw = id_to_src[sid]
+            assert sw is not None
+            d_s: Dict[str, float] = {}
+            for idx_k in order:
+                p_val = float(probs_s[idx_k])
+                if p_val > 1e-4:
+                    d_s[id_to_tgt[int(tgts_s[idx_k])]] = p_val
+            if d_s:
+                pruned[sw] = d_s
         return pruned
 
     def retrieve_neighbors(

@@ -19,6 +19,7 @@ in parallel with left-padded prompt prefill and ragged-KV hole masking:
 from __future__ import annotations
 
 import collections
+import copy
 import inspect
 import time
 from dataclasses import dataclass
@@ -131,6 +132,44 @@ def _extract_cache(out: Any) -> Any:
     if c is None:
         c = getattr(out, "cache", None)
     return c
+
+
+def _compact_cache(cache: Any, keep_indices: Sequence[int]) -> tuple[Any, bool]:
+    """Compact KV/recurrent cache tensors along batch dim 0 to *keep_indices*.
+
+    Returns ``(new_cache, True)`` on success or ``(cache, False)`` if the cache
+    format is unsupported so callers can safely skip compaction.
+    """
+    if cache is None:
+        return None, False
+    import torch
+
+    if isinstance(cache, tuple) and cache and all(isinstance(x, torch.Tensor) for x in cache):
+        idx_t = torch.tensor(list(keep_indices), dtype=torch.long, device=cache[0].device)
+        return tuple(x.index_select(0, idx_t) for x in cache), True
+
+    if hasattr(cache, "layers") and cache.layers:
+        new_cache = copy.copy(cache)
+        new_layers = []
+        any_tensor = False
+        idx_cache: dict[Any, Any] = {}
+        for layer in cache.layers:
+            nl = copy.copy(layer)
+            for attr in ("keys", "values", "conv_states", "recurrent_states"):
+                val = getattr(layer, attr, None)
+                if isinstance(val, torch.Tensor) and val.dim() >= 1:
+                    any_tensor = True
+                    dev = val.device
+                    if dev not in idx_cache:
+                        idx_cache[dev] = torch.tensor(list(keep_indices), dtype=torch.long, device=dev)
+                    setattr(nl, attr, val.index_select(0, idx_cache[dev]))
+            new_layers.append(nl)
+        if not any_tensor:
+            return cache, False
+        new_cache.layers = new_layers
+        return new_cache, True
+
+    return cache, False
 
 
 def _trim_triple_cycle(
@@ -287,6 +326,7 @@ class FastBatchedMacroDecoder:
         length_alpha: float = 1.0,
         min_token_logp: float = -6.0,
         stop_on_ngram_loop: bool = True,
+        compact_active_rows: bool = True,
     ) -> None:
         self.model = model
         self.tokenizer = tokenizer
@@ -298,6 +338,7 @@ class FastBatchedMacroDecoder:
         self.length_alpha = float(length_alpha)
         self.min_token_logp = float(min_token_logp)
         self.stop_on_ngram_loop = bool(stop_on_ngram_loop)
+        self.compact_active_rows = bool(compact_active_rows)
         self._compiled_cache: dict[tuple[Any, ...], CompiledIndexGPU] = {}
 
     def _get_compiled(self, index: MacroUnitIndex, vocab_size: int) -> CompiledIndexGPU:
@@ -669,46 +710,65 @@ class FastBatchedMacroDecoder:
                 )
                 for idx in macro_indices
             ]
+            slot_to_orig = list(range(bsz))
+            cur_bsz = bsz
 
             if norm_mode == "M0":
                 # ── Batched [B, 1] unconstrained greedy ───────────────────
                 while any(active):
+                    if self.compact_active_rows and cur_bsz >= 4:
+                        live = [s for s in range(cur_bsz) if active[s]]
+                        if 0 < len(live) <= cur_bsz // 2:
+                            new_c, compacted = _compact_cache(cache, live)
+                            if compacted:
+                                keep_t = torch.tensor(live, dtype=torch.long, device=self.device)
+                                cache = new_c
+                                attn_mask = attn_mask.index_select(0, keep_t)
+                                next_logits = next_logits.index_select(0, keep_t)
+                                row_pos = [row_pos[s] for s in live]
+                                cursors = [cursors[s] for s in live]
+                                compiled_all = [compiled_all[s] for s in live]
+                                slot_to_orig = [slot_to_orig[s] for s in live]
+                                active = [True] * len(live)
+                                cur_bsz = len(live)
+
                     preds = next_logits.argmax(dim=-1).tolist()
                     need_step = False
                     step_ids_cpu: list[list[int]] = []
                     step_mask_cpu: list[list[int]] = []
                     step_pos_cpu: list[list[int]] = []
 
-                    for i in range(bsz):
-                        if not active[i]:
+                    for s in range(cur_bsz):
+                        orig_i = slot_to_orig[s]
+                        if not active[s]:
                             step_ids_cpu.append([pad_id])
                             step_mask_cpu.append([0])
-                            step_pos_cpu.append([row_pos[i]])
+                            step_pos_cpu.append([row_pos[s]])
                             continue
-                        tid = int(preds[i])
-                        if tid in macro_indices[i].eos_token_ids or len(generated[i]) >= max_new:
-                            active[i] = False
+                        tid = int(preds[s])
+                        if tid in macro_indices[orig_i].eos_token_ids or len(generated[orig_i]) >= max_new:
+                            active[s] = False
                             step_ids_cpu.append([pad_id])
                             step_mask_cpu.append([0])
-                            step_pos_cpu.append([row_pos[i]])
+                            step_pos_cpu.append([row_pos[s]])
                             continue
-                        generated[i].append(tid)
-                        accepts[i]["token"] += 1
+                        generated[orig_i].append(tid)
+                        accepts[orig_i]["token"] += 1
                         if self.stop_on_ngram_loop:
-                            hit_cyc, trim_n = _trim_triple_cycle(generated[i])
+                            hit_cyc, trim_n = _trim_triple_cycle(generated[orig_i])
                             if hit_cyc:
-                                del generated[i][trim_n:]
-                                active[i] = False
-                        if not active[i] or len(generated[i]) >= max_new:
-                            active[i] = False
+                                del generated[orig_i][trim_n:]
+                                active[s] = False
+                        if not active[s] or len(generated[orig_i]) >= max_new:
+                            active[s] = False
                             step_ids_cpu.append([pad_id])
                             step_mask_cpu.append([0])
-                            step_pos_cpu.append([row_pos[i]])
+                            step_pos_cpu.append([row_pos[s]])
                         else:
                             step_ids_cpu.append([tid])
                             step_mask_cpu.append([1])
-                            step_pos_cpu.append([row_pos[i]])
-                            row_pos[i] += 1
+                            step_pos_cpu.append([row_pos[s]])
+                            row_pos[s] += 1
                             need_step = True
 
                     if not need_step:
@@ -727,69 +787,86 @@ class FastBatchedMacroDecoder:
                     cache = _extract_cache(out)
                     next_logits = out.logits[:, 0, :]
                     gpu_calls += 1
-                    for i in range(bsz):
-                        if active[i]:
-                            verse_passes[i] += 1
+                    for s in range(cur_bsz):
+                        if active[s]:
+                            verse_passes[slot_to_orig[s]] += 1
 
             elif norm_mode == "M1":
                 # ── Batched [B, 1] constrained greedy ─────────────────────
                 mask_buf = torch.zeros((bsz, vocab_size), dtype=torch.bool, device=self.device)
 
                 while any(active):
-                    act_rows = [i for i in range(bsz) if active[i]]
-                    if not act_rows:
+                    if self.compact_active_rows and cur_bsz >= 4:
+                        live = [s for s in range(cur_bsz) if active[s]]
+                        if 0 < len(live) <= cur_bsz // 2:
+                            new_c, compacted = _compact_cache(cache, live)
+                            if compacted:
+                                keep_t = torch.tensor(live, dtype=torch.long, device=self.device)
+                                cache = new_c
+                                attn_mask = attn_mask.index_select(0, keep_t)
+                                next_logits = next_logits.index_select(0, keep_t)
+                                row_pos = [row_pos[s] for s in live]
+                                cursors = [cursors[s] for s in live]
+                                compiled_all = [compiled_all[s] for s in live]
+                                slot_to_orig = [slot_to_orig[s] for s in live]
+                                active = [True] * len(live)
+                                cur_bsz = len(live)
+
+                    act_slots = [s for s in range(cur_bsz) if active[s]]
+                    if not act_slots:
                         break
-                    row_idx_t = torch.tensor(act_rows, dtype=torch.long, device=self.device)
+                    row_idx_t = torch.tensor(act_slots, dtype=torch.long, device=self.device)
                     preds, mask_buf = self._constrained_argmax_subset(
                         next_logits[row_idx_t],
-                        [cursors[i] for i in act_rows],
-                        [compiled_all[i] for i in act_rows],
+                        [cursors[s] for s in act_slots],
+                        [compiled_all[s] for s in act_slots],
                         mask_buf=mask_buf,
                     )
 
                     need_step = False
-                    pred_map = dict(zip(act_rows, preds))
+                    pred_map = dict(zip(act_slots, preds))
                     step_ids_cpu = []
                     step_mask_cpu = []
                     step_pos_cpu = []
-                    for i in range(bsz):
-                        if not active[i]:
+                    for s in range(cur_bsz):
+                        orig_i = slot_to_orig[s]
+                        if not active[s]:
                             step_ids_cpu.append([pad_id])
                             step_mask_cpu.append([0])
-                            step_pos_cpu.append([row_pos[i]])
+                            step_pos_cpu.append([row_pos[s]])
                             continue
-                        tid = pred_map[i]
-                        if tid < 0 or tid in macro_indices[i].eos_token_ids or len(generated[i]) >= max_new:
-                            active[i] = False
+                        tid = pred_map[s]
+                        if tid < 0 or tid in macro_indices[orig_i].eos_token_ids or len(generated[orig_i]) >= max_new:
+                            active[s] = False
                             step_ids_cpu.append([pad_id])
                             step_mask_cpu.append([0])
-                            step_pos_cpu.append([row_pos[i]])
+                            step_pos_cpu.append([row_pos[s]])
                             continue
-                        nxt_c = cursors[i].step(tid, macro_indices[i])
+                        nxt_c = cursors[s].step(tid, macro_indices[orig_i])
                         if nxt_c is None:
-                            active[i] = False
+                            active[s] = False
                             step_ids_cpu.append([pad_id])
                             step_mask_cpu.append([0])
-                            step_pos_cpu.append([row_pos[i]])
+                            step_pos_cpu.append([row_pos[s]])
                             continue
-                        generated[i].append(tid)
-                        cursors[i] = nxt_c
-                        accepts[i]["token"] += 1
+                        generated[orig_i].append(tid)
+                        cursors[s] = nxt_c
+                        accepts[orig_i]["token"] += 1
                         if self.stop_on_ngram_loop:
-                            hit_cyc, trim_n = _trim_triple_cycle(generated[i])
+                            hit_cyc, trim_n = _trim_triple_cycle(generated[orig_i])
                             if hit_cyc:
-                                del generated[i][trim_n:]
-                                active[i] = False
-                        if not active[i] or len(generated[i]) >= max_new:
-                            active[i] = False
+                                del generated[orig_i][trim_n:]
+                                active[s] = False
+                        if not active[s] or len(generated[orig_i]) >= max_new:
+                            active[s] = False
                             step_ids_cpu.append([pad_id])
                             step_mask_cpu.append([0])
-                            step_pos_cpu.append([row_pos[i]])
+                            step_pos_cpu.append([row_pos[s]])
                         else:
                             step_ids_cpu.append([tid])
                             step_mask_cpu.append([1])
-                            step_pos_cpu.append([row_pos[i]])
-                            row_pos[i] += 1
+                            step_pos_cpu.append([row_pos[s]])
+                            row_pos[s] += 1
                             need_step = True
 
                     if not need_step:
@@ -808,15 +885,14 @@ class FastBatchedMacroDecoder:
                     cache = _extract_cache(out)
                     next_logits = out.logits[:, 0, :]
                     gpu_calls += 1
-                    for i in range(bsz):
-                        if active[i]:
-                            verse_passes[i] += 1
+                    for s in range(cur_bsz):
+                        if active[s]:
+                            verse_passes[slot_to_orig[s]] += 1
 
             elif norm_mode in ("M2", "M3a"):
                 # ── Batched [B, K] forced-chain / lossless macro-speculation ──
                 mask_buf = torch.zeros((bsz, vocab_size), dtype=torch.bool, device=self.device)
-                act_rows = [i for i in range(bsz) if active[i]]
-                next_tok_0: list[Optional[int]] = [None] * bsz
+                next_tok_0: list[Optional[int]] = [None] * cur_bsz
 
                 init_preds, mask_buf = self._constrained_argmax_subset(
                     next_logits,
@@ -824,103 +900,123 @@ class FastBatchedMacroDecoder:
                     compiled_all,
                     mask_buf=mask_buf,
                 )
-                for i in range(bsz):
-                    tid = init_preds[i]
-                    if tid < 0 or tid in macro_indices[i].eos_token_ids or max_new <= 0:
-                        active[i] = False
+                for s in range(cur_bsz):
+                    orig_i = slot_to_orig[s]
+                    tid = init_preds[s]
+                    if tid < 0 or tid in macro_indices[orig_i].eos_token_ids or max_new <= 0:
+                        active[s] = False
                     else:
-                        next_tok_0[i] = tid
+                        next_tok_0[s] = tid
 
                 while any(active):
-                    drafts: list[tuple[int, ...]] = [() for _ in range(bsz)]
-                    draft_kinds: list[str] = ["token" for _ in range(bsz)]
+                    if self.compact_active_rows and cur_bsz >= 4:
+                        live = [s for s in range(cur_bsz) if active[s]]
+                        if 0 < len(live) <= cur_bsz // 2:
+                            new_c, compacted = _compact_cache(cache, live)
+                            if compacted:
+                                keep_t = torch.tensor(live, dtype=torch.long, device=self.device)
+                                cache = new_c
+                                attn_mask = attn_mask.index_select(0, keep_t)
+                                row_pos = [row_pos[s] for s in live]
+                                cursors = [cursors[s] for s in live]
+                                compiled_all = [compiled_all[s] for s in live]
+                                next_tok_0 = [next_tok_0[s] for s in live]
+                                slot_to_orig = [slot_to_orig[s] for s in live]
+                                active = [True] * len(live)
+                                cur_bsz = len(live)
+
+                    drafts: list[tuple[int, ...]] = [() for _ in range(cur_bsz)]
+                    draft_kinds: list[str] = ["token" for _ in range(cur_bsz)]
                     k_step = 1
 
-                    for i in range(bsz):
-                        if not active[i]:
+                    for s in range(cur_bsz):
+                        if not active[s]:
                             continue
-                        t0_tok = next_tok_0[i]
-                        if t0_tok is None or t0_tok < 0 or t0_tok in macro_indices[i].eos_token_ids:
-                            active[i] = False
+                        orig_i = slot_to_orig[s]
+                        t0_tok = next_tok_0[s]
+                        if t0_tok is None or t0_tok < 0 or t0_tok in macro_indices[orig_i].eos_token_ids:
+                            active[s] = False
                             continue
-                        rem = max_new - len(generated[i])
+                        rem = max_new - len(generated[orig_i])
                         if rem <= 0:
-                            active[i] = False
+                            active[s] = False
                             continue
                         max_d = min(self.max_draft_len, rem)
                         if norm_mode == "M2":
-                            nxt_c = cursors[i].step(t0_tok, macro_indices[i])
+                            nxt_c = cursors[s].step(t0_tok, macro_indices[orig_i])
                             if nxt_c is None:
-                                active[i] = False
+                                active[s] = False
                                 continue
                             chain = nxt_c.active_trie.nodes[nxt_c.node_id].forced_chain
                             step_toks = [t0_tok]
                             if chain and max_d > 1:
                                 for ct in chain[: max_d - 1]:
-                                    cn = nxt_c.step(ct, macro_indices[i])
+                                    cn = nxt_c.step(ct, macro_indices[orig_i])
                                     if cn is None:
                                         break
                                     step_toks.append(ct)
                                     nxt_c = cn
-                            drafts[i] = tuple(step_toks)
-                            draft_kinds[i] = "forced_chain" if len(step_toks) > 1 else "token"
+                            drafts[s] = tuple(step_toks)
+                            draft_kinds[s] = "forced_chain" if len(step_toks) > 1 else "token"
                         else:
-                            if max_d > 1 and generated[i]:
-                                txt_tail = _decode_clean(self.tokenizer, generated[i][-24:])
+                            if max_d > 1 and generated[orig_i]:
+                                txt_tail = _decode_clean(self.tokenizer, generated[orig_i][-24:])
                                 recent_w = _surface_words(txt_tail)[-6:]
                             else:
                                 recent_w = []
                             draft_i, kind_i = self._pick_lossless_draft_gpu(
                                 best_tid=t0_tok,
-                                cursor=cursors[i],
-                                index=macro_indices[i],
+                                cursor=cursors[s],
+                                index=macro_indices[orig_i],
                                 recent_words=recent_w,
                                 max_len=max_d,
                             )
-                            drafts[i] = draft_i
-                            draft_kinds[i] = kind_i
+                            drafts[s] = draft_i
+                            draft_kinds[s] = kind_i
 
-                        if len(drafts[i]) > k_step:
-                            k_step = len(drafts[i])
+                        if len(drafts[s]) > k_step:
+                            k_step = len(drafts[s])
 
-                    act_rows = [i for i in range(bsz) if active[i]]
-                    if not act_rows:
+                    act_slots = [s for s in range(cur_bsz) if active[s]]
+                    if not act_slots:
                         break
 
                     all_terminal = all(
-                        len(generated[i]) + len(drafts[i]) >= max_new for i in act_rows
+                        len(generated[slot_to_orig[s]]) + len(drafts[s]) >= max_new
+                        for s in act_slots
                     )
-                    if all_terminal and all(len(drafts[i]) == 1 for i in act_rows):
-                        for i in act_rows:
-                            t0_tok = drafts[i][0]
-                            nxt_c = cursors[i].step(t0_tok, macro_indices[i])
+                    if all_terminal and all(len(drafts[s]) == 1 for s in act_slots):
+                        for s in act_slots:
+                            orig_i = slot_to_orig[s]
+                            t0_tok = drafts[s][0]
+                            nxt_c = cursors[s].step(t0_tok, macro_indices[orig_i])
                             if nxt_c is not None:
-                                generated[i].append(t0_tok)
-                                cursors[i] = nxt_c
-                                accepts[i]["token"] += 1
+                                generated[orig_i].append(t0_tok)
+                                cursors[s] = nxt_c
+                                accepts[orig_i]["token"] += 1
                             if self.stop_on_ngram_loop:
-                                hit_cyc, trim_n = _trim_triple_cycle(generated[i])
+                                hit_cyc, trim_n = _trim_triple_cycle(generated[orig_i])
                                 if hit_cyc:
-                                    del generated[i][trim_n:]
-                            active[i] = False
+                                    del generated[orig_i][trim_n:]
+                            active[s] = False
                         break
 
-                    # Build padded [B, k_step] step batch on CPU in one pass (zero CUDA syncs)
+                    # Build padded [cur_bsz, k_step] step batch on CPU in one pass (zero CUDA syncs)
                     step_ids_cpu = []
                     step_mask_cpu = []
                     step_pos_cpu = []
-                    for i in range(bsz):
-                        if not active[i]:
+                    for s in range(cur_bsz):
+                        if not active[s]:
                             step_ids_cpu.append([pad_id] * k_step)
                             step_mask_cpu.append([0] * k_step)
-                            step_pos_cpu.append([row_pos[i]] * k_step)
+                            step_pos_cpu.append([row_pos[s]] * k_step)
                             continue
-                        d_i = list(drafts[i])
+                        d_i = list(drafts[s])
                         m_i = len(d_i)
                         pad_n = k_step - m_i
                         step_ids_cpu.append(d_i + [pad_id] * pad_n)
                         step_mask_cpu.append(([1] * m_i) + ([0] * pad_n))
-                        base_p = row_pos[i]
+                        base_p = row_pos[s]
                         step_pos_cpu.append(
                             [base_p + (k if k < m_i else m_i - 1) for k in range(k_step)]
                         )
@@ -940,140 +1036,145 @@ class FastBatchedMacroDecoder:
                     )
                     cache = _extract_cache(out)
                     gpu_calls += 1
-                    for i in act_rows:
-                        verse_passes[i] += 1
+                    for s in act_slots:
+                        verse_passes[slot_to_orig[s]] += 1
 
-                    row_cur = [cursors[i] for i in range(bsz)]
-                    row_accepted: list[list[int]] = [[] for _ in range(bsz)]
-                    row_done_verifying = [not active[i] for i in range(bsz)]
-                    next_tok_0 = [None] * bsz
+                    row_cur = [cursors[s] for s in range(cur_bsz)]
+                    row_accepted: list[list[int]] = [[] for _ in range(cur_bsz)]
+                    row_done_verifying = [not active[s] for s in range(cur_bsz)]
+                    next_tok_0 = [None] * cur_bsz
 
-                    for i in act_rows:
-                        t0_tok = drafts[i][0]
-                        nxt_c = row_cur[i].step(t0_tok, macro_indices[i])
+                    for s in act_slots:
+                        orig_i = slot_to_orig[s]
+                        t0_tok = drafts[s][0]
+                        nxt_c = row_cur[s].step(t0_tok, macro_indices[orig_i])
                         if nxt_c is None:
-                            active[i] = False
-                            row_done_verifying[i] = True
+                            active[s] = False
+                            row_done_verifying[s] = True
                         else:
-                            row_cur[i] = nxt_c
-                            row_accepted[i].append(t0_tok)
+                            row_cur[s] = nxt_c
+                            row_accepted[s].append(t0_tok)
 
                     if norm_mode == "M2":
-                        eval_rows: list[int] = []
+                        eval_slots: list[int] = []
                         eval_last_k: list[int] = []
-                        for i in act_rows:
-                            if row_done_verifying[i]:
+                        for s in act_slots:
+                            if row_done_verifying[s]:
                                 continue
-                            m_i = len(drafts[i])
+                            orig_i = slot_to_orig[s]
+                            m_i = len(drafts[s])
                             for k in range(1, m_i):
-                                tok_k = drafts[i][k]
-                                nxt_c = row_cur[i].step(tok_k, macro_indices[i])
+                                tok_k = drafts[s][k]
+                                nxt_c = row_cur[s].step(tok_k, macro_indices[orig_i])
                                 assert nxt_c is not None
-                                row_cur[i] = nxt_c
-                                row_accepted[i].append(tok_k)
-                            generated[i].extend(row_accepted[i])
-                            cursors[i] = row_cur[i]
-                            row_pos[i] += len(row_accepted[i])
-                            accepts[i][draft_kinds[i]] += 1
+                                row_cur[s] = nxt_c
+                                row_accepted[s].append(tok_k)
+                            generated[orig_i].extend(row_accepted[s])
+                            cursors[s] = row_cur[s]
+                            row_pos[s] += len(row_accepted[s])
+                            accepts[orig_i][draft_kinds[s]] += 1
                             if self.stop_on_ngram_loop:
-                                hit_cyc, trim_n = _trim_triple_cycle(generated[i])
+                                hit_cyc, trim_n = _trim_triple_cycle(generated[orig_i])
                                 if hit_cyc:
-                                    del generated[i][trim_n:]
-                                    active[i] = False
-                            if not active[i] or len(generated[i]) >= max_new:
-                                active[i] = False
+                                    del generated[orig_i][trim_n:]
+                                    active[s] = False
+                            if not active[s] or len(generated[orig_i]) >= max_new:
+                                active[s] = False
                             else:
-                                eval_rows.append(i)
+                                eval_slots.append(s)
                                 eval_last_k.append(m_i - 1)
 
-                        if eval_rows:
-                            ev_r_t = torch.tensor(eval_rows, dtype=torch.long, device=self.device)
+                        if eval_slots:
+                            ev_r_t = torch.tensor(eval_slots, dtype=torch.long, device=self.device)
                             ev_k_t = torch.tensor(eval_last_k, dtype=torch.long, device=self.device)
                             stacked_l = out.logits[ev_r_t, ev_k_t, :]
                             preds_nxt, mask_buf = self._constrained_argmax_subset(
                                 stacked_l,
-                                [cursors[i] for i in eval_rows],
-                                [compiled_all[i] for i in eval_rows],
+                                [cursors[s] for s in eval_slots],
+                                [compiled_all[s] for s in eval_slots],
                                 mask_buf=mask_buf,
                             )
-                            for idx_r, p_tok in zip(eval_rows, preds_nxt):
-                                if p_tok < 0 or p_tok in macro_indices[idx_r].eos_token_ids:
-                                    active[idx_r] = False
+                            for s_r, p_tok in zip(eval_slots, preds_nxt):
+                                orig_i = slot_to_orig[s_r]
+                                if p_tok < 0 or p_tok in macro_indices[orig_i].eos_token_ids:
+                                    active[s_r] = False
                                 else:
-                                    next_tok_0[idx_r] = p_tok
+                                    next_tok_0[s_r] = p_tok
                     else:
                         # M3a: vectorized verification k = 0 .. k_step - 1
                         for k in range(k_step):
-                            need_rows = [
-                                i
-                                for i in act_rows
-                                if active[i]
-                                and not row_done_verifying[i]
-                                and k < len(drafts[i])
+                            need_slots = [
+                                s
+                                for s in act_slots
+                                if active[s]
+                                and not row_done_verifying[s]
+                                and k < len(drafts[s])
                             ]
-                            if not need_rows:
+                            if not need_slots:
                                 break
-                            r_t = torch.tensor(need_rows, dtype=torch.long, device=self.device)
+                            r_t = torch.tensor(need_slots, dtype=torch.long, device=self.device)
                             preds_k, mask_buf = self._constrained_argmax_subset(
                                 out.logits[r_t, k, :],
-                                [row_cur[i] for i in need_rows],
-                                [compiled_all[i] for i in need_rows],
+                                [row_cur[s] for s in need_slots],
+                                [compiled_all[s] for s in need_slots],
                                 mask_buf=mask_buf,
                             )
-                            for i, pred in zip(need_rows, preds_k):
-                                m_i = len(drafts[i])
+                            for s, pred in zip(need_slots, preds_k):
+                                orig_i = slot_to_orig[s]
+                                m_i = len(drafts[s])
                                 if k < m_i - 1:
-                                    if pred >= 0 and pred == drafts[i][k + 1]:
-                                        nxt_c = row_cur[i].step(pred, macro_indices[i])
+                                    if pred >= 0 and pred == drafts[s][k + 1]:
+                                        nxt_c = row_cur[s].step(pred, macro_indices[orig_i])
                                         if nxt_c is not None:
-                                            row_cur[i] = nxt_c
-                                            row_accepted[i].append(pred)
+                                            row_cur[s] = nxt_c
+                                            row_accepted[s].append(pred)
                                             continue
-                                    row_done_verifying[i] = True
+                                    row_done_verifying[s] = True
                                     if (
                                         pred < 0
-                                        or pred in macro_indices[i].eos_token_ids
-                                        or len(generated[i]) + len(row_accepted[i]) >= max_new
+                                        or pred in macro_indices[orig_i].eos_token_ids
+                                        or len(generated[orig_i]) + len(row_accepted[s]) >= max_new
                                     ):
-                                        next_tok_0[i] = None
+                                        next_tok_0[s] = None
                                     else:
-                                        next_tok_0[i] = pred
+                                        next_tok_0[s] = pred
                                 else:
-                                    row_done_verifying[i] = True
+                                    row_done_verifying[s] = True
                                     if (
                                         pred < 0
-                                        or pred in macro_indices[i].eos_token_ids
-                                        or len(generated[i]) + len(row_accepted[i]) >= max_new
+                                        or pred in macro_indices[orig_i].eos_token_ids
+                                        or len(generated[orig_i]) + len(row_accepted[s]) >= max_new
                                     ):
-                                        next_tok_0[i] = None
+                                        next_tok_0[s] = None
                                     else:
-                                        next_tok_0[i] = pred
+                                        next_tok_0[s] = pred
 
                         # Batch-update KV hole mask once on GPU!
                         acc_step_mask_cpu: list[list[int]] = []
-                        act_set = set(act_rows)
-                        for i in range(bsz):
-                            if i not in act_set:
+                        act_set = set(act_slots)
+                        for s in range(cur_bsz):
+                            if s not in act_set:
                                 acc_step_mask_cpu.append([0] * k_step)
                                 continue
-                            acc_len = len(row_accepted[i])
+                            orig_i = slot_to_orig[s]
+                            acc_len = len(row_accepted[s])
                             acc_step_mask_cpu.append(
                                 ([1] * acc_len) + ([0] * (k_step - acc_len))
                             )
-                            generated[i].extend(row_accepted[i])
-                            cursors[i] = row_cur[i]
-                            row_pos[i] += acc_len
+                            generated[orig_i].extend(row_accepted[s])
+                            cursors[s] = row_cur[s]
+                            row_pos[s] += acc_len
                             if acc_len > 1:
-                                accepts[i][draft_kinds[i]] += 1
+                                accepts[orig_i][draft_kinds[s]] += 1
                             else:
-                                accepts[i]["token"] += 1
+                                accepts[orig_i]["token"] += 1
                             if self.stop_on_ngram_loop:
-                                hit_cyc, trim_n = _trim_triple_cycle(generated[i])
+                                hit_cyc, trim_n = _trim_triple_cycle(generated[orig_i])
                                 if hit_cyc:
-                                    del generated[i][trim_n:]
-                                    active[i] = False
-                            if next_tok_0[i] is None or len(generated[i]) >= max_new:
-                                active[i] = False
+                                    del generated[orig_i][trim_n:]
+                                    active[s] = False
+                            if next_tok_0[s] is None or len(generated[orig_i]) >= max_new:
+                                active[s] = False
 
                         attn_mask[:, kv_start : kv_start + k_step] = torch.tensor(
                             acc_step_mask_cpu, dtype=torch.long, device=self.device

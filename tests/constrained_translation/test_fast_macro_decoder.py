@@ -329,6 +329,85 @@ class TestFastMacroDecoderOffline(unittest.TestCase):
             self.assertEqual(rc.token_ids, rf.token_ids)
         self.assertEqual(chunked.total_tokens, full.total_tokens)
 
+    def test_active_row_compaction_matches_uncompacted(self) -> None:
+        if not _HAS_TORCH:
+            self.skipTest("torch not installed")
+        tok = _SimpleSubwordTokenizer([
+            "Fast:", "Long:", "A:", " ",
+            "ka", "la", "mo", "ni",
+            " pa", "blo", " ti", "ta", "ru", ".",
+        ])
+        support = [
+            "kalamoni titaru.",
+            "kalamoni pablo.",
+            "pablo kalamoni.",
+            "kalamoni titaru.",
+        ]
+        base = MacroUnitIndex.build_language_base(
+            support, tok, min_corpus_ngram_freq=2, use_sfl_skipgrams=False
+        )
+        # 6 prompts: 4 have tiny 2-3 char sequences (or force EOS via custom model), 2 run longer
+        # Create custom LM that emits EOS at step 2 for prompts containing "Fast:" and runs 10 steps for "Long:"
+        ka_t = tok.encode("kalamoni")
+        sp_pa = tok.encode(" pablo")
+        fast_tok = tok.encode("Fast:")[0]
+
+        class _MixedLengthLM(nn.Module):
+            def __init__(self, vocab_size: int) -> None:
+                super().__init__()
+                self.vocab_size = vocab_size
+                self._dummy = nn.Parameter(torch.zeros(1))
+
+            def forward(self, input_ids, attention_mask, position_ids, past_key_values=None, use_cache=True):
+                bsz, seq_len = input_ids.shape
+                # Store [bsz, seq_len] token history cleanly inside tuple KV cache so compaction is exercised!
+                k = torch.cat([past_key_values[0], input_ids], dim=1) if past_key_values is not None else input_ids
+                v = k.clone()
+                logits = torch.full((bsz, seq_len, self.vocab_size), -20.0, dtype=torch.float32)
+                for b in range(bsz):
+                    is_fast = bool((k[b] == fast_tok).any().item())
+                    for s in range(seq_len):
+                        pos = int(position_ids[b, s].item())
+                        last = int(input_ids[b, s].item())
+                        if is_fast and pos >= 3:
+                            logits[b, s, tok.eos_token_id] = 10.0
+                        elif last == ka_t[-1]:
+                            logits[b, s, sp_pa[0]] = 10.0
+                        elif last in sp_pa:
+                            nxt = sp_pa[sp_pa.index(last) + 1] if sp_pa.index(last) + 1 < len(sp_pa) else ka_t[0]
+                            logits[b, s, nxt] = 10.0
+                        elif last in ka_t:
+                            nxt = ka_t[ka_t.index(last) + 1]
+                            logits[b, s, nxt] = 10.0
+                        else:
+                            logits[b, s, ka_t[0]] = 10.0
+                return SimpleNamespace(logits=logits, past_key_values=(k, v) if use_cache else None)
+
+        lm = _MixedLengthLM(tok.vocab_size + 4)
+        prompts = [
+            "Fast: A:",
+            "Long: A: kalamoni",
+            "Fast: pablo",
+            "Fast: kalamoni",
+            "Long: pablo titaru",
+            "Fast: titaru",
+        ]
+        indices = [base] * 6
+        dec_compact = FastBatchedMacroDecoder(
+            lm, tok, device="cpu", max_draft_len=4, max_new_tokens=14, compact_active_rows=True, stop_on_ngram_loop=False
+        )
+        dec_plain = FastBatchedMacroDecoder(
+            lm, tok, device="cpu", max_draft_len=4, max_new_tokens=14, compact_active_rows=False, stop_on_ngram_loop=False
+        )
+        for mode in ("M0", "M1", "M2", "M3a"):
+            rc = dec_compact.decode_batch(prompts, indices, mode=mode, max_tokens=14)
+            rp = dec_plain.decode_batch(prompts, indices, mode=mode, max_tokens=14)
+            self.assertEqual(
+                [x.token_ids for x in rc.results],
+                [x.token_ids for x in rp.results],
+                msg=f"Active-row compaction diverged on mode={mode}",
+            )
+
 
 if __name__ == "__main__":
     unittest.main()

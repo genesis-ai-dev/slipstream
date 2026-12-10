@@ -15,8 +15,11 @@ from constrained_translation.shunt_hybrid import (
     ShuntHybridPlanner,
     ShuntPrunedBase,
     build_shunt_pruned_macro_index,
+    compute_script_bpe_fertility,
+    compute_surface_epistemic_metrics,
     compute_surface_term_consistency,
     format_shunt_guided_prompt,
+    select_adaptive_hybrid_mode,
 )
 
 
@@ -195,6 +198,100 @@ class TestShuntHybridOffline(unittest.TestCase):
         c_cons = compute_surface_term_consistency(test_src, consistent, support, min_verses=2)
         c_incons = compute_surface_term_consistency(test_src, inconsistent, support, min_verses=2)
         self.assertGreater(c_cons, c_incons)
+
+    def test_vectorized_ibm1_matches_reference_em(self) -> None:
+        if not _HAS_TORCH:
+            self.skipTest("torch not installed")
+        import collections
+        from shunt_diffusion.align import NULL_SRC, SupportModel
+
+        sup_src, sup_tgt, _, _ = _make_synthetic_corpus()
+        src_sents = [s.lower().split() for s in sup_src]
+        tgt_sents = [t.lower().split() for t in sup_tgt]
+
+        # Classic Python EM reference
+        cooc = collections.defaultdict(set)
+        for ss, ts in zip(src_sents, tgt_sents):
+            for sw in [NULL_SRC] + list(set(ss)):
+                cooc[sw].update(ts)
+        tp = {sw: {tw: 1.0 / len(tws) for tw in tws} for sw, tws in cooc.items()}
+        for _ in range(5):
+            cnt = collections.defaultdict(lambda: collections.defaultdict(float))
+            tot = collections.defaultdict(float)
+            for ss, ts in zip(src_sents, tgt_sents):
+                s_null = [NULL_SRC] + ss
+                for tw in ts:
+                    z = sum(tp[sw].get(tw, 0.0) for sw in s_null)
+                    if z <= 1e-15:
+                        continue
+                    for sw in s_null:
+                        c = tp[sw].get(tw, 0.0) / z
+                        if c > 0:
+                            cnt[sw][tw] += c
+                            tot[sw] += c
+            tp = {sw: {tw: v / tot[sw] for tw, v in mp.items()} for sw, mp in cnt.items() if tot[sw] > 1e-12}
+
+        vec_res = SupportModel._fit_ibm1(src_sents, tgt_sents, em_iters=5, top_k=24)
+        for sw, d_ref in tp.items():
+            if sw == NULL_SRC:
+                continue
+            for tw, pv in d_ref.items():
+                if pv > 1e-4:
+                    self.assertAlmostEqual(vec_res[sw][tw], pv, places=9)
+
+    def test_h2_lite_omits_draft_vocabulary(self) -> None:
+        if not _HAS_TORCH:
+            self.skipTest("torch not installed")
+        sup_src, sup_tgt, vrefs, test_src = _make_synthetic_corpus()
+        planner = ShuntHybridPlanner(checkpoint_path=None, device="cpu", tok_mode="whole_word")
+        plan, _ = planner.plan_book(
+            book="PHM", vrefs=vrefs, src_texts=test_src, support_src=sup_src, support_tgt=sup_tgt
+        )
+        base_p = "[Source]: Paul\n[Translation]:"
+        lite = format_shunt_guided_prompt(base_p, plan, verse_idx=0, include_draft_vocab=False)
+        self.assertIn("[Book glossary]:", lite)
+        self.assertNotIn("[Draft vocabulary]:", lite)
+        self.assertTrue(lite.endswith("[Translation]:"))
+
+    def test_adaptive_hybrid_router_decisions(self) -> None:
+        self.assertEqual(select_adaptive_hybrid_mode(1.35, 1_500_000_000), "H2_lite")
+        self.assertEqual(select_adaptive_hybrid_mode(3.40, 4_000_000_000), "H2_lite")
+        self.assertEqual(select_adaptive_hybrid_mode(3.40, 1_500_000_000), "H2")
+        tok = _TinyCharWordTokenizer()
+        fert = compute_script_bpe_fertility(["hola mundo"], tok)
+        self.assertGreater(fert, 1.0)
+
+    def test_epistemic_prompt_and_metrics(self) -> None:
+        if not _HAS_TORCH:
+            self.skipTest("torch not installed")
+        sup_src, sup_tgt, vrefs, test_src = _make_synthetic_corpus()
+        planner = ShuntHybridPlanner(checkpoint_path=None, device="cpu", tok_mode="whole_word")
+        plan, support = planner.plan_book(
+            book="PHM", vrefs=vrefs, src_texts=test_src, support_src=sup_src, support_tgt=sup_tgt
+        )
+        # Ensure epistemic blank line gets added when include_epistemic_blanks=True & blanks exist
+        plan.per_verse_blanks[0] = ["[___:philemon]"]
+        ep_prompt = format_shunt_guided_prompt(
+            "[Source]: x\n[Translation]:",
+            plan,
+            verse_idx=0,
+            include_epistemic_blanks=True,
+        )
+        self.assertIn("[Unknown concepts", ep_prompt)
+        self.assertIn("[___:philemon]", ep_prompt)
+
+        sup_surf = {w for ln in sup_tgt for w in ln.split()}
+        em = compute_surface_epistemic_metrics(
+            ["Paul to Epaphras", "Grace and peace"],
+            ["Pablo a [___:epaphras]", "Gracia y paz"],
+            ["Pablo a Epafras", "Gracia y paz"],
+            support,
+            support_surface_vocab=sup_surf,
+        )
+        self.assertEqual(em["total_blanks_emitted"], 1)
+        self.assertEqual(em["oov_blank_precision"], 1.0)
+        self.assertEqual(em["oov_blank_f1"], 1.0)
+        self.assertEqual(em["clean_hyp_texts"][0], "Pablo a")
 
 
 if __name__ == "__main__":

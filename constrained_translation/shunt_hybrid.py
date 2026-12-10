@@ -19,10 +19,13 @@ under two hybrid configurations:
 from __future__ import annotations
 
 import collections
+import hashlib
+import pickle
 import re
 import time
 import unicodedata
 from dataclasses import dataclass
+from pathlib import Path
 from typing import Any, Optional, Sequence
 
 from constrained_translation.grammar_builder import _infer_require_spaces
@@ -132,6 +135,8 @@ class ShuntHybridPlanner:
         num_rounds: int = 6,
         blank_thresh: float = 0.55,
         ablate_register: bool = True,
+        ablate_rel_bias: bool = True,
+        support_cache_dir: Optional[str] = None,
     ) -> None:
         import torch
 
@@ -145,12 +150,28 @@ class ShuntHybridPlanner:
         self.num_rounds = num_rounds
         self.blank_thresh = blank_thresh
         self.ablate_register = ablate_register
+        self.ablate_rel_bias = ablate_rel_bias
+        self.support_cache_dir = Path(support_cache_dir) if support_cache_dir else None
 
         self.model = None
         if checkpoint_path is not None:
             from shunt_diffusion.stage2_infer import load_stage2_model
 
             self.model = load_stage2_model(checkpoint_path, self.device)
+
+    def _support_cache_path(
+        self, support_src: Sequence[str], support_tgt: Sequence[str]
+    ) -> Optional[Path]:
+        if self.support_cache_dir is None:
+            return None
+        h = hashlib.sha256()
+        h.update(f"{self.tok_mode}|{self.em_iters}|{self.top_k_ibm}|{len(support_src)}|".encode("utf-8"))
+        for seq in (support_src[:50], support_tgt[:50], support_src[-50:], support_tgt[-50:]):
+            for ln in seq:
+                h.update(ln.encode("utf-8", errors="ignore"))
+                h.update(b"\n")
+        self.support_cache_dir.mkdir(parents=True, exist_ok=True)
+        return self.support_cache_dir / f"support_{h.hexdigest()[:16]}.pkl"
 
     def plan_book(
         self,
@@ -164,17 +185,36 @@ class ShuntHybridPlanner:
         """Run Stack B diffusion planner with ``use_gold_lengths=False`` (zero leakage)."""
         t0 = time.perf_counter()
 
-        s_tok = SFLTokenizer.fit(list(support_src), mode=self.tok_mode)
-        t_tok = SFLTokenizer.fit(list(support_tgt), mode=self.tok_mode)
-        support = SupportModel(
-            list(support_src),
-            list(support_tgt),
-            em_iters=self.em_iters,
-            top_k_ibm=self.top_k_ibm,
-            src_tokenizer=s_tok,
-            tgt_tokenizer=t_tok,
-        )
-        word_counts, lower_to_all, lower_to_top = _build_support_surface_inventory(support_tgt)
+        cache_path = self._support_cache_path(support_src, support_tgt)
+        loaded_from_cache = False
+        if cache_path is not None and cache_path.exists():
+            try:
+                with cache_path.open("rb") as f:
+                    cached_obj = pickle.load(f)
+                support, word_counts, lower_to_all, lower_to_top = cached_obj
+                loaded_from_cache = True
+            except Exception:
+                loaded_from_cache = False
+
+        if not loaded_from_cache:
+            s_tok = SFLTokenizer.fit(list(support_src), mode=self.tok_mode)
+            t_tok = SFLTokenizer.fit(list(support_tgt), mode=self.tok_mode)
+            support = SupportModel(
+                list(support_src),
+                list(support_tgt),
+                em_iters=self.em_iters,
+                top_k_ibm=self.top_k_ibm,
+                src_tokenizer=s_tok,
+                tgt_tokenizer=t_tok,
+            )
+            word_counts, lower_to_all, lower_to_top = _build_support_surface_inventory(support_tgt)
+            if cache_path is not None:
+                try:
+                    with cache_path.open("wb") as f:
+                        pickle.dump((support, word_counts, lower_to_all, lower_to_top), f)
+                except Exception:
+                    pass
+
         support_fit_ms = (time.perf_counter() - t0) * 1000.0
         t_inf0 = time.perf_counter()
 
@@ -203,6 +243,7 @@ class ShuntHybridPlanner:
                 num_rounds=self.num_rounds,
                 blank_thresh=self.blank_thresh,
                 ablate_register=self.ablate_register,
+                ablate_rel_bias=self.ablate_rel_bias,
             )
         else:
             from shunt_diffusion.stage1_nonneural import decode_shunt_nonneural
@@ -506,6 +547,42 @@ def build_shunt_pruned_macro_index(
     return base_pruned.with_retrieved_examples(retrieved_target_texts, tokenizer)
 
 
+def compute_script_bpe_fertility(
+    support_tgt: Sequence[str],
+    tokenizer: Any,
+    *,
+    max_lines: int = 400,
+) -> float:
+    """Measure BPE tokens per surface word strictly on ``support_tgt`` (zero leakage)."""
+    total_toks = 0
+    total_words = 0
+    for line in list(support_tgt)[:max_lines]:
+        words = _surface_words(line)
+        if not words:
+            continue
+        total_words += len(words)
+        total_toks += len(_encode_clean(tokenizer, line))
+    if total_words <= 0:
+        return 1.0
+    return float(total_toks) / float(total_words)
+
+
+def select_adaptive_hybrid_mode(
+    script_bpe_fertility: float,
+    model_num_params: int,
+) -> str:
+    """Choose between glossary-only ``H2_lite`` and full ``H2`` with zero leakage.
+
+    - High-resource / natively tokenized scripts (fertility <= 1.8) or stronger
+      models (> 2.5B params) keep their native word order better under ``H2_lite``.
+    - Small models (<= 2.5B params) on fragmented scripts (fertility > 1.8) benefit
+      from full Stack B ``[Draft vocabulary]`` scaffolding (``H2``).
+    """
+    if script_bpe_fertility <= 1.8 or model_num_params > 2_500_000_000:
+        return "H2_lite"
+    return "H2"
+
+
 def format_shunt_guided_prompt(
     base_prompt: str,
     plan: ShuntBookPlan,
@@ -513,10 +590,13 @@ def format_shunt_guided_prompt(
     *,
     max_glossary: int = 10,
     max_draft_words: int = 18,
+    include_draft_vocab: bool = True,
+    include_epistemic_blanks: bool = False,
 ) -> str:
-    """Inject Stack B's book glossary & draft vocabulary cleanly before ``[Translation]:``."""
+    """Inject Stack B's book glossary & optional draft/blank hints before ``[Translation]:``."""
     locks = plan.per_verse_term_locks[verse_idx][:max_glossary]
-    draft_words = plan.per_verse_picked_words[verse_idx][:max_draft_words]
+    draft_words = plan.per_verse_picked_words[verse_idx][:max_draft_words] if include_draft_vocab else []
+    blanks = plan.per_verse_blanks[verse_idx][:6] if include_epistemic_blanks else []
 
     lines: list[str] = []
     if locks:
@@ -524,6 +604,8 @@ def format_shunt_guided_prompt(
         lines.append(f"[Book glossary]: {gloss}")
     if draft_words:
         lines.append(f"[Draft vocabulary]: {' '.join(draft_words)}")
+    if blanks:
+        lines.append(f"[Unknown concepts (keep marker if needed)]: {', '.join(blanks)}")
 
     if not lines:
         return base_prompt
@@ -533,6 +615,72 @@ def format_shunt_guided_prompt(
         head, tail = base_prompt.rsplit("[Translation]:", 1)
         return f"{head.rstrip()}\n{hint_block}\n[Translation]:{tail}"
     return f"{base_prompt.rstrip()}\n{hint_block}\n"
+
+
+def compute_surface_epistemic_metrics(
+    src_texts: Sequence[str],
+    hyp_texts: Sequence[str],
+    ref_texts: Sequence[str],
+    support: SupportModel,
+    *,
+    support_surface_vocab: Optional[set[str]] = None,
+) -> dict[str, Any]:
+    """Evaluate emitted ``[___:<concept>]`` blanks against genuine unseen OOV concepts."""
+    sup_lower = (
+        {w.lower() for w in support_surface_vocab}
+        if support_surface_vocab is not None
+        else {w.lower() for w in support.tgt_vocab}
+    )
+
+    tp = 0
+    fp = 0
+    fn = 0
+    blank_verses = 0
+    total_blanks = 0
+    clean_hyps: list[str] = []
+
+    for s_txt, h_txt, r_txt in zip(src_texts, hyp_texts, ref_texts):
+        raw_h = h_txt or ""
+        blanks_found = _BLANK_RE.findall(raw_h)
+        clean_h = _BLANK_RE.sub(" ", raw_h).strip()
+        clean_h = " ".join(clean_h.split())
+        clean_hyps.append(clean_h)
+
+        ref_words = _surface_words(r_txt)
+        has_gold_oov = any(w.lower() not in sup_lower for w in ref_words)
+        src_toks_low = set(tokenize(s_txt, lowercase=True))
+        rare_src = {
+            sw
+            for sw in src_toks_low
+            if support.src_support_count.get(sw, 0) <= 1
+            or max(support.t_s2t.get(sw, {}).values(), default=0.0) < 0.08
+        }
+        true_gap = has_gold_oov or bool(rare_src)
+
+        if blanks_found:
+            blank_verses += 1
+            total_blanks += len(blanks_found)
+            for b in blanks_found:
+                concept = b[5:-1].strip().lower()
+                if concept in rare_src or has_gold_oov:
+                    tp += 1
+                else:
+                    fp += 1
+        elif true_gap:
+            fn += 1
+
+    prec = tp / max(1, tp + fp)
+    rec = tp / max(1, tp + fn)
+    f1 = (2.0 * prec * rec / (prec + rec)) if (prec + rec) > 0 else 0.0
+    n = max(1, len(hyp_texts))
+    return {
+        "blank_verse_pct": round(100.0 * blank_verses / n, 2),
+        "total_blanks_emitted": int(total_blanks),
+        "oov_blank_precision": round(prec, 4),
+        "oov_blank_recall": round(rec, 4),
+        "oov_blank_f1": round(f1, 4),
+        "clean_hyp_texts": clean_hyps,
+    }
 
 
 def compute_surface_term_consistency(
