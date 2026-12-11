@@ -571,15 +571,18 @@ def select_adaptive_hybrid_mode(
     script_bpe_fertility: float,
     model_num_params: int,
 ) -> str:
-    """Choose between glossary-only ``H2_lite`` and full ``H2`` with zero leakage.
+    """Choose between clean pruned ``H1`` and full ``H2`` with zero leakage (Iter 5).
 
-    - High-resource / natively tokenized scripts (fertility <= 1.8) or stronger
-      models (> 2.5B params) keep their native word order better under ``H2_lite``.
-    - Small models (<= 2.5B params) on fragmented scripts (fertility > 1.8) benefit
-      from full Stack B ``[Draft vocabulary]`` scaffolding (``H2``).
+    Iter 4 showed that ``H2_lite`` (glossary-only prompt without draft vocabulary)
+    consistently hurt quality relative to clean ``H1`` (pruned trie + priority macros,
+    zero prompt clutter). Therefore the Iter 5 router selects:
+    - ``H1`` for high-resource / natively tokenized scripts (fertility <= 1.8) or
+      stronger models (> 2.5B params) so native fluency and word order are preserved.
+    - ``H2`` for small models (<= 2.5B params) on fragmented scripts (fertility > 1.8)
+      that benefit from full Stack B ``[Book glossary]`` + ``[Draft vocabulary]``.
     """
     if script_bpe_fertility <= 1.8 or model_num_params > 2_500_000_000:
-        return "H2_lite"
+        return "H1"
     return "H2"
 
 

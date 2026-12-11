@@ -254,8 +254,8 @@ class TestShuntHybridOffline(unittest.TestCase):
         self.assertTrue(lite.endswith("[Translation]:"))
 
     def test_adaptive_hybrid_router_decisions(self) -> None:
-        self.assertEqual(select_adaptive_hybrid_mode(1.35, 1_500_000_000), "H2_lite")
-        self.assertEqual(select_adaptive_hybrid_mode(3.40, 4_000_000_000), "H2_lite")
+        self.assertEqual(select_adaptive_hybrid_mode(1.35, 1_500_000_000), "H1")
+        self.assertEqual(select_adaptive_hybrid_mode(3.40, 4_000_000_000), "H1")
         self.assertEqual(select_adaptive_hybrid_mode(3.40, 1_500_000_000), "H2")
         tok = _TinyCharWordTokenizer()
         fert = compute_script_bpe_fertility(["hola mundo"], tok)
