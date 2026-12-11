@@ -79,6 +79,23 @@ async function handleShuntFeedback(req) {
       })),
     };
   });
+  const isoSpans = sources.map((src, idx) => {
+    const rep = isoScorer.localizeSpans(src, drafts[idx]);
+    return {
+      baseScore: rep.baseScore,
+      worstSpanText: rep.worstSpanText || "",
+      worstSpanGain: rep.worstSpanGain || 0.0,
+      missingTerms: (rep.missingTerms || []).map((m) => ({
+        sourceTerm: m.sourceTerm,
+        expectedTarget: m.expectedTarget,
+      })),
+      foreignTokens: (rep.foreignTokens || []).map((f) => ({
+        tokenIndex: f.tokenIndex,
+        token: f.token,
+        score: f.score,
+      })),
+    };
+  });
   return {
     ok: true,
     meanVerseIso: drift.meanVerseIso,
@@ -86,6 +103,10 @@ async function handleShuntFeedback(req) {
     transitionIso: drift.transitionIso,
     termConsistencyRate: drift.termConsistencyRate,
     flaggedVerses: drift.flaggedVerses || [],
+    verseIsoScores: drift.verseIsoScores || [],
+    shuntedVerseScores: drift.shuntedVerseScores || [],
+    contextBleedScores: drift.contextBleedScores || [],
+    boundaryShiftIndices: drift.boundaryShiftIndices || [],
     termSplits: (drift.termSplits || []).map((ts) => ({
       sourceWord: ts.sourceWord,
       dominantTarget: ts.dominantTarget,
@@ -94,7 +115,134 @@ async function handleShuntFeedback(req) {
       missingIndices: ts.missingIndices,
     })),
     spanFlags,
+    isoSpans,
   };
+}
+
+async function handleScoreCandidates(req) {
+  if (!natScorer || !isoScorer) {
+    throw new Error("Scorers not initialized");
+  }
+  const sources = (req.sources || []).map((s) => String(s || ""));
+  const candsPerVerse = Array.isArray(req.candidates_per_verse) ? req.candidates_per_verse : [];
+  const isoWeight = typeof req.iso_weight === "number" ? req.iso_weight : 0.45;
+  const doStitch = req.stitch !== false;
+  const doSwap = req.glossary_swap !== false;
+
+  const verses = [];
+  for (let i = 0; i < sources.length; i++) {
+    const src = sources[i];
+    const origCands = (candsPerVerse[i] || []).map((c) => String(c || "").trim());
+    const safeCands = origCands.map((c) => (c.length > 0 ? c : "..."));
+    if (safeCands.length === 0) {
+      verses.push({
+        iso: [],
+        nat: [],
+        e1IsoMbrText: "",
+        e1IsoMbrIdx: 0,
+        e2StitchText: "",
+        e2EditsApplied: 0,
+        stitchedIso: null,
+        stitchedNat: null,
+        natPickText: "",
+        natPickIdx: 0,
+      });
+      continue;
+    }
+
+    const isoBatch = isoScorer.scoreBatch(src, safeCands).map((b) => ({
+      total: b.total,
+      residual: b.residual,
+      conformalP: typeof b.conformalP === "number" ? b.conformalP : 0.5,
+      clonePenalty: b.clonePenalty,
+      repPenalty: b.repPenalty,
+      diagnostics: b.diagnostics || [],
+    }));
+    const natBatch = natScorer.scoreBatch(safeCands).map((b) => ({
+      total: b.total,
+      conformalP: b.conformalP,
+      loopPenalty: b.loopPenalty,
+      diagnostics: b.diagnostics || [],
+    }));
+
+    const pick1 = isoScorer.pickBest(src, safeCands, {
+      isoWeight,
+      stitch: false,
+      glossarySwap: false,
+    });
+    const pick2 = isoScorer.pickBest(src, safeCands, {
+      isoWeight,
+      stitch: doStitch,
+      glossarySwap: doSwap,
+    });
+    const natPick = natScorer.pickBest(safeCands, { mode: "mbr_gated" });
+
+    const e1Text =
+      origCands[pick1.bestIndex] !== undefined ? origCands[pick1.bestIndex] : pick1.bestText;
+    const stitchedRaw = String(pick2.bestText || "").trim();
+    const stitchedClean = stitchedRaw === "..." ? "" : stitchedRaw;
+    let stitchedIso = null;
+    let stitchedNat = null;
+    if (stitchedClean.length > 0 && !origCands.includes(stitchedClean)) {
+      const si = isoScorer.score(src, stitchedClean);
+      const sn = natScorer.score(stitchedClean);
+      stitchedIso = {
+        total: si.total,
+        residual: si.residual,
+        conformalP: typeof si.conformalP === "number" ? si.conformalP : 0.5,
+        clonePenalty: si.clonePenalty,
+        repPenalty: si.repPenalty,
+        diagnostics: si.diagnostics || [],
+      };
+      stitchedNat = {
+        total: sn.total,
+        conformalP: sn.conformalP,
+        loopPenalty: sn.loopPenalty,
+        diagnostics: sn.diagnostics || [],
+      };
+    }
+
+    // Also include pairwise MBR scores ordered matching safeCands
+    const mbrScores = new Array(safeCands.length).fill(0.0);
+    for (const r of pick1.ranked || []) {
+      if (r.index >= 0 && r.index < safeCands.length) {
+        mbrScores[r.index] = r.mbrScore;
+      }
+    }
+
+    verses.push({
+      iso: isoBatch,
+      nat: natBatch,
+      mbrScores,
+      e1IsoMbrText: e1Text,
+      e1IsoMbrIdx: pick1.bestIndex,
+      e2StitchText: stitchedClean,
+      e2EditsApplied: pick2.editsApplied || 0,
+      stitchedIso,
+      stitchedNat,
+      natPickText:
+        origCands[natPick.bestIndex] !== undefined ? origCands[natPick.bestIndex] : natPick.bestText,
+      natPickIdx: natPick.bestIndex,
+    });
+  }
+  return { ok: true, verses };
+}
+
+async function handleScoreWindow3(req) {
+  if (!isoScorer) {
+    throw new Error("Scorer not initialized");
+  }
+  const triplets = Array.isArray(req.triplets) ? req.triplets : [];
+  const scores = [];
+  for (const t of triplets) {
+    const srcs = (t.sources || []).map((s) => String(s || ""));
+    const drfs = (t.drafts || []).map((s) => String(s || "").trim() || "...");
+    const dr = isoScorer.scanPassageDrift(srcs, drfs);
+    const sh = dr.shuntedVerseScores || [];
+    const mid = Math.floor(drfs.length / 2);
+    scores.push(mid < sh.length ? sh[mid] : dr.meanWin3Iso);
+  }
+  return { ok: true, scores };
 }
 
 async function handleEvalDrafts(req) {
@@ -172,6 +320,10 @@ async function main() {
         resp = await handleInit(req);
       } else if (req.cmd === "shunt_feedback") {
         resp = await handleShuntFeedback(req);
+      } else if (req.cmd === "score_candidates") {
+        resp = await handleScoreCandidates(req);
+      } else if (req.cmd === "score_window3") {
+        resp = await handleScoreWindow3(req);
       } else if (req.cmd === "eval_drafts") {
         resp = await handleEvalDrafts(req);
       } else if (req.cmd === "close") {

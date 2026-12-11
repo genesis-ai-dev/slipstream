@@ -73,6 +73,40 @@ class FastBridgeSession:
             }
         )
 
+    def score_candidates(
+        self,
+        sources: Sequence[str],
+        candidates_per_verse: Sequence[Sequence[str]],
+        *,
+        iso_weight: float = 0.45,
+        stitch: bool = True,
+        glossary_swap: bool = True,
+    ) -> List[Dict[str, Any]]:
+        resp = self._call(
+            {
+                "cmd": "score_candidates",
+                "sources": list(sources),
+                "candidates_per_verse": [list(c) for c in candidates_per_verse],
+                "iso_weight": float(iso_weight),
+                "stitch": bool(stitch),
+                "glossary_swap": bool(glossary_swap),
+            }
+        )
+        return resp["verses"]
+
+    def score_window3(
+        self, triplets: Sequence[Tuple[Sequence[str], Sequence[str]]]
+    ) -> List[float]:
+        resp = self._call(
+            {
+                "cmd": "score_window3",
+                "triplets": [
+                    {"sources": list(s), "drafts": list(d)} for s, d in triplets
+                ],
+            }
+        )
+        return [float(x) for x in resp["scores"]]
+
     def eval_drafts(self, items: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
         resp = self._call({"cmd": "eval_drafts", "items": items})
         return resp["results"]
